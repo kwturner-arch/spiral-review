@@ -799,7 +799,14 @@
                 }
             } catch (err) {
                 console.error("Google sign-in error:", err);
-                showToast("Google Sign-In canceled or blocked—enable Google in Firebase Auth.");
+                const code = err && err.code ? err.code : 'unknown';
+                if (code === 'auth/popup-blocked') {
+                    showToast("Popup blocked! Click the popup icon in the address bar to allow sign-in.");
+                } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+                    showToast("Sign-in window was closed before finishing.");
+                } else {
+                    showToast(`Google Sign-In error (${code})`);
+                }
             }
         };
 
