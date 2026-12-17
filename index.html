@@ -1411,247 +1411,81 @@
         };
 
         window.selectDayTab = function(idx) {
+            // Auto-save & grade the current problem if the student entered an answer before moving on
+            const currentQ = weekData.days[studentState.activeDayIndex];
+            if (currentQ) {
+                autoSaveAndGradeIfAnswered(currentQ.id);
+            }
             studentState.activeDayIndex = idx;
             renderAll();
         };
 
-        window.handleStudentNameChange = function(val) {
-            studentState.studentName = val.trim();
-            scheduleCloudSave();
-        };
-
-        window.checkAnswer = function(qId) {
+        function autoSaveAndGradeIfAnswered(qId) {
             const q = weekData.days.find(d => d.id === qId);
-            const resp = studentState.responses[qId] || {};
-            
+            if (!q) return;
+            const resp = studentState.responses[qId];
+            if (!resp) return;
+
             let isCorrect = false;
             let formattedSummary = '';
+            let hasAnswer = false;
 
             if (q.type === 'multiple-choice') {
-                if (resp.selectedIndex === undefined || resp.selectedIndex === null) {
-                    showToast("Please select an answer choice first!");
-                    return;
+                if (resp.selectedIndex !== undefined && resp.selectedIndex !== null) {
+                    const chosenText = q.options[resp.selectedIndex];
+                    isCorrect = normalizeAnswer(chosenText) === normalizeAnswer(q.correctAnswer);
+                    formattedSummary = chosenText;
+                    hasAnswer = true;
                 }
-                const chosenText = q.options[resp.selectedIndex];
-                isCorrect = normalizeAnswer(chosenText) === normalizeAnswer(q.correctAnswer);
-                formattedSummary = chosenText;
             } else if (q.type === 'drag-order') {
-                const order = Array.isArray(resp.userAnswer) && resp.userAnswer.length === q.items.length
-                    ? resp.userAnswer
-                    : [...q.items];
-                isCorrect = order.every((val, i) => normalizeAnswer(val) === normalizeAnswer(q.correctAnswer[i]));
-                formattedSummary = order.join(' → ');
-            } else if (q.type === 'model-grid') {
-                const modelData = resp.userAnswer || { shaded: [], textValue: '' };
-                const shadedCount = (modelData.shaded || []).filter(Boolean).length;
-                if (!modelData.textValue || !modelData.textValue.trim()) {
-                    showToast("Please shade the model and type your value in the box!");
-                    return;
+                if (Array.isArray(resp.userAnswer) && resp.userAnswer.length === q.items.length) {
+                    isCorrect = resp.userAnswer.every((val, i) => normalizeAnswer(val) === normalizeAnswer(q.correctAnswer[i]));
+                    formattedSummary = resp.userAnswer.join(' → ');
+                    hasAnswer = true;
                 }
-                const textMatches = normalizeAnswer(modelData.textValue) === normalizeAnswer(q.correctAnswer);
-                const shadedMatches = q.targetShaded ? shadedCount === q.targetShaded : true;
-                isCorrect = textMatches && shadedMatches;
-                formattedSummary = `${shadedCount}/${q.totalCells || 12} shaded, Value: ${modelData.textValue}`;
+            } else if (q.type === 'model-grid') {
+                const modelData = resp.userAnswer;
+                if (modelData && modelData.textValue && modelData.textValue.trim()) {
+                    const shadedCount = (modelData.shaded || []).filter(Boolean).length;
+                    const textMatches = normalizeAnswer(modelData.textValue) === normalizeAnswer(q.correctAnswer);
+                    const shadedMatches = q.targetShaded ? shadedCount === q.targetShaded : true;
+                    isCorrect = textMatches && shadedMatches;
+                    formattedSummary = `${shadedCount}/${q.totalCells || 12} shaded, Value: ${modelData.textValue}`;
+                    hasAnswer = true;
+                }
             } else if (q.type === 'matching') {
                 const matches = resp.userAnswer || {};
-                const allFilled = (q.pairs || []).every(p => matches[p.left] && matches[p.left].trim() !== '');
-                if (!allFilled) {
-                    showToast("Please select a match for every row before checking!");
-                    return;
+                const anyFilled = (q.pairs || []).some(p => matches[p.left] && matches[p.left].trim() !== '');
+                if (anyFilled) {
+                    const allFilled = (q.pairs || []).every(p => matches[p.left] && matches[p.left].trim() !== '');
+                    isCorrect = allFilled && (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
+                    formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left] || '?'}`).join('; ');
+                    hasAnswer = true;
                 }
-                isCorrect = (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
-                formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left]}`).join('; ');
             } else if (q.type === 'coordinate-plane') {
                 const pt = resp.userAnswer;
-                if (!pt || pt.x === undefined || pt.y === undefined) {
-                    showToast("Please click the coordinate plane to plot your point first!");
-                    return;
+                if (pt && pt.x !== undefined && pt.y !== undefined) {
+                    const expected = String(q.correctAnswer || '').replace(/\s+/g, '');
+                    formattedSummary = `(${pt.x}, ${pt.y})`;
+                    isCorrect = normalizeAnswer(formattedSummary) === normalizeAnswer(expected);
+                    hasAnswer = true;
                 }
-                const expected = String(q.correctAnswer || '').replace(/\s+/g, '');
-                formattedSummary = `(${pt.x}, ${pt.y})`;
-                isCorrect = normalizeAnswer(formattedSummary) === normalizeAnswer(expected);
             } else {
-                if (!resp.userAnswer || !resp.userAnswer.trim()) {
-                    showToast("Please type your answer before checking!");
-                    return;
+                if (typeof resp.userAnswer === 'string' && resp.userAnswer.trim() !== '') {
+                    isCorrect = normalizeAnswer(resp.userAnswer) === normalizeAnswer(q.correctAnswer);
+                    formattedSummary = resp.userAnswer.trim();
+                    hasAnswer = true;
                 }
-                isCorrect = normalizeAnswer(resp.userAnswer) === normalizeAnswer(q.correctAnswer);
-                formattedSummary = resp.userAnswer;
             }
 
-            const prevHistory = Array.isArray(resp.history) ? [...resp.history] : [];
-            prevHistory.push({
-                answer: formattedSummary,
-                isCorrect: isCorrect,
-                at: new Date().toISOString()
-            });
-
-            studentState.responses[qId] = {
-                ...resp,
-                userAnswer: q.type === 'drag-order' && !resp.userAnswer ? [...q.items] : resp.userAnswer,
-                displaySummary: formattedSummary,
-                isCorrect: isCorrect,
-                attempts: (resp.attempts || 0) + 1,
-                history: prevHistory.slice(-10)
-            };
-
-            saveLocalStudentSession();
-            scheduleCloudSave();
-            renderAll();
-
-            if (isCorrect) {
-                showToast("Great job! Correct answer.");
-            } else {
-                showToast("Answer saved! Review the hint or model and try again.");
-            }
-        };
-
-        // --- COMPLETION RECEIPT & CLIPBOARD ---
-        function generateReceiptText() {
-            const name = studentState.studentName || "Student (Name Not Entered)";
-            const score = weekData.days.filter(d => studentState.responses[d.id]?.isCorrect).length;
-            const lines = [
-                `====================================`,
-                `${weekData.weekTitle.toUpperCase()} - COMPLETION RECEIPT`,
-                `Student: ${name}`,
-                `Score: ${score} / ${weekData.days.length} Completed`,
-                `Timestamp: ${new Date().toLocaleString()}`,
-                `====================================`
-            ];
-            weekData.days.forEach((d, i) => {
-                const r = studentState.responses[d.id];
-                const status = r?.isCorrect ? "✓ Correct" : (r ? "Attempted" : "Incomplete");
-                const ans = r?.displaySummary || (typeof r?.userAnswer === 'string' ? r.userAnswer : "—");
-                lines.push(`Problem ${i + 1} (${d.standard.split('•')[0].trim()}): ${status} | Answer: ${ans}`);
-            });
-            return lines.join('\n');
-        }
-
-        window.copyCompletionReceipt = function() {
-            const text = generateReceiptText();
-            const textArea = document.createElement("textarea");
-            textArea.value = text;
-            textArea.style.position = "fixed";
-            textArea.style.left = "-9999px";
-            document.body.appendChild(textArea);
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                showToast("Receipt copied! Paste into Google Classroom.");
-            } catch (err) {
-                showToast("Could not auto-copy—click 'View My Report' to copy.");
-            }
-            document.body.removeChild(textArea);
-        };
-
-        window.openReceiptPreview = function() {
-            document.getElementById('receipt-text-preview').textContent = generateReceiptText();
-            document.getElementById('report-modal').classList.remove('hidden');
-        };
-
-        window.closeReceiptPreview = function() {
-            document.getElementById('report-modal').classList.add('hidden');
-        };
-
-        // --- TEACHER PORTAL & ARCHIVE MANAGEMENT ---
-        const TEACHER_PIN = "9687";
-        let isTeacherAuthenticated = false;
-
-        function openTeacherPortalContent() {
-            const modal = document.getElementById('teacher-modal');
-            modal.classList.remove('hidden');
-            renderTeacherResults();
-            renderTeacherEditor();
-            renderStandardsBank();
-            if (window.lucide) lucide.createIcons();
-        }
-
-        window.toggleTeacherModal = function() {
-            const modal = document.getElementById('teacher-modal');
-            const isHidden = modal.classList.contains('hidden');
-            if (isHidden) {
-                if (!isTeacherAuthenticated) {
-                    const pinModal = document.getElementById('teacher-pin-modal');
-                    const pinInput = document.getElementById('teacher-pin-input');
-                    const pinErr = document.getElementById('teacher-pin-error');
-                    pinInput.value = '';
-                    pinErr.classList.add('hidden');
-                    pinModal.classList.remove('hidden');
-                    if (window.lucide) lucide.createIcons();
-                    setTimeout(() => pinInput.focus(), 50);
-                    return;
-                }
-                openTeacherPortalContent();
-            } else {
-                modal.classList.add('hidden');
-            }
-            if (window.lucide) lucide.createIcons();
-        };
-
-        window.closeTeacherPinModal = function() {
-            document.getElementById('teacher-pin-modal').classList.add('hidden');
-        };
-
-        window.verifyTeacherPin = function() {
-            const pinInput = document.getElementById('teacher-pin-input');
-            const pinErr = document.getElementById('teacher-pin-error');
-            if (pinInput.value.trim() === TEACHER_PIN) {
-                isTeacherAuthenticated = true;
-                closeTeacherPinModal();
-                openTeacherPortalContent();
-                showToast("Teacher Portal unlocked.");
-            } else {
-                pinErr.classList.remove('hidden');
-                pinInput.value = '';
-                pinInput.focus();
-            }
-        };
-
-        window.switchTeacherTab = function(tab) {
-            const resultsPane = document.getElementById('teacher-tab-results');
-            const setupPane = document.getElementById('teacher-tab-setup');
-            const btnResults = document.getElementById('tab-btn-results');
-            const btnSetup = document.getElementById('tab-btn-setup');
-            const publishBtn = document.getElementById('publish-week-btn');
-
-            if (tab === 'results') {
-                resultsPane.classList.remove('hidden');
-                setupPane.classList.add('hidden');
-                btnResults.className = "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition";
-                btnSetup.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
-                publishBtn.classList.add('hidden');
-                renderTeacherResults();
-            } else {
-                resultsPane.classList.add('hidden');
-                setupPane.classList.remove('hidden');
-                btnSetup.className = "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition";
-                btnResults.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
-                publishBtn.classList.remove('hidden');
-                renderStandardsBank();
-                renderTeacherEditor();
-            }
-            if (window.lucide) lucide.createIcons();
-        };
-
-        function updateWeekSelectors() {
-            const headerSel = document.getElementById('week-selector-dropdown');
-            const teacherSel = document.getElementById('teacher-results-week-select');
-            const weekIds = Object.keys(allWeeksMap);
-            if (!weekIds.includes(weekData.weekId)) {
-                weekIds.push(weekData.weekId);
-            }
-
-            if (headerSel) {
-                headerSel.innerHTML = weekIds.map(wId => {
-                    const w = allWeeksMap[wId] || weekData;
-                    return `<option value="${escapeHtml(wId)}" ${wId === weekData.weekId ? 'selected' : ''}>${escapeHtml(w.weekTitle || wId)}</option>`;
-                }).join('');
-            }
-            if (teacherSel) {
-                teacherSel.innerHTML = weekIds.map(wId => {
-                    const w = allWeeksMap[wId] || weekData;
-                    return `<option value="${escapeHtml(wId)}" ${wId === weekData.weekId ? 'selected' : ''}>${escapeHtml(w.weekTitle || wId)}</option>`;
-                }).join('');
+            if (hasAnswer) {
+                studentState.responses[qId] = {
+                    ...resp,
+                    displaySummary: formattedSummary,
+                    isCorrect: isCorrect,
+                    attempts: resp.attempts || 1
+                };
+                scheduleCloudSave();
             }
         }
 
@@ -2284,31 +2118,31 @@
                     <tr>
                         <td colspan="8" class="py-10 px-4 text-center text-slate-400 text-sm">
                             No student responses recorded yet for <strong>${escapeHtml(weekData.weekTitle)}</strong>.
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(sub => {
-                const resps = sub.responses || {};
-                const qCells = weekData.days.map(d => {
-                    const r = resps[d.id];
-                    if (r?.isCorrect === true) return `<td class="py-3 px-2 text-center"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">✓</span></td>`;
-                    if (r?.isCorrect === false) return `<td class="py-3 px-2 text-center"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-bold text-xs">!</span></td>`;
-                    return `<td class="py-3 px-2 text-center text-slate-300">—</td>`;
-                }).join('');
-
-                const score = weekData.days.reduce((acc, d) => acc + (resps[d.id]?.isCorrect ? 1 : 0), 0);
+        function renderSummaryGrid() {
+            const grid = document.getElementById('summary-status-grid');
+            if (!grid) return;
+            grid.innerHTML = weekData.days.map((day, idx) => {
+                const resp = studentState.responses[day.id];
+                const hasAnyInput = resp && (
+                    resp.isCorrect !== undefined ||
+                    resp.selectedIndex !== undefined ||
+                    (typeof resp.userAnswer === 'string' && resp.userAnswer.trim() !== '') ||
+                    (resp.userAnswer && typeof resp.userAnswer === 'object' && Object.keys(resp.userAnswer).length > 0)
+                );
+                let badge = `<span class="text-xs text-slate-400">Not started</span>`;
+                let border = "border-slate-700 bg-slate-800/60";
+                if (resp?.isCorrect === true) {
+                    badge = `<span class="text-xs font-bold text-emerald-400">✓ Complete</span>`;
+                    border = "border-emerald-500/40 bg-emerald-950/30";
+                } else if (hasAnyInput) {
+                    badge = `<span class="text-xs font-semibold text-amber-400">Saved</span>`;
+                    border = "border-amber-500/40 bg-amber-950/20";
+                }
                 return `
-                    <tr onclick="openStudentDetail('${escapeHtml(sub.id)}')" class="hover:bg-brand-50/50 cursor-pointer transition">
-                        <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(sub.studentName || 'Unnamed Student')}</td>
-                        ${qCells}
-                        <td class="py-3 px-4 text-center font-bold text-slate-800">${score}/${weekData.days.length}</td>
-                        <td class="py-3 px-4 text-right">
-                            <span class="text-xs font-semibold text-brand-600 hover:underline">Inspect →</span>
-                        </td>
-                    </tr>
+                    <button type="button" onclick="selectDayTab(${idx})" class="p-3 rounded-xl border ${border} text-left hover:bg-slate-700/50 transition">
+                        <div class="text-xs font-bold text-white mb-0.5">${escapeHtml(day.label)}</div>
+                        ${badge}
+                    </button>
                 `;
             }).join('');
         }
