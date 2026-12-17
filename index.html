@@ -1229,10 +1229,17 @@
                             class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition">
                             ← Previous
                         </button>
-                        <button type="button" onclick="selectDayTab(${Math.min(weekData.days.length - 1, studentState.activeDayIndex + 1)})" ${studentState.activeDayIndex === weekData.days.length - 1 ? 'disabled' : ''}
-                            class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition">
-                            Next →
-                        </button>
+                        ${studentState.activeDayIndex < weekData.days.length - 1 ? `
+                            <button type="button" onclick="selectDayTab(${studentState.activeDayIndex + 1})"
+                                class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                                Next →
+                            </button>
+                        ` : `
+                            <button type="button" onclick="finishAndSubmitWeek()"
+                                class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                                Finish &amp; Submit ✓
+                            </button>
+                        `}
                     </div>
 
                     <button type="button" onclick="checkAnswer('${q.id}')"
@@ -1450,216 +1457,17 @@
             renderAll();
         };
 
-        window.checkAnswer = function(qId) {
-            const q = weekData.days.find(d => d.id === qId);
-            if (!q) return;
-            const resp = studentState.responses[qId] || {};
-
-            let isCorrect = false;
-            let formattedSummary = '';
-            let hasAnswer = false;
-
-            if (q.type === 'multiple-choice') {
-                if (resp.selectedIndex !== undefined && resp.selectedIndex !== null) {
-                    const chosenText = q.options[resp.selectedIndex];
-                    isCorrect = normalizeAnswer(chosenText) === normalizeAnswer(q.correctAnswer);
-                    formattedSummary = chosenText;
-                    hasAnswer = true;
-                }
-            } else if (q.type === 'drag-order') {
-                const currentOrder = Array.isArray(resp.userAnswer) && resp.userAnswer.length === q.items.length
-                    ? resp.userAnswer
-                    : [...q.items];
-                isCorrect = currentOrder.every((val, i) => normalizeAnswer(val) === normalizeAnswer(q.correctAnswer[i]));
-                formattedSummary = currentOrder.join(' → ');
-                resp.userAnswer = currentOrder;
-                hasAnswer = true;
-            } else if (q.type === 'model-grid') {
-                const modelData = resp.userAnswer;
-                if (modelData && modelData.textValue && modelData.textValue.trim()) {
-                    const shadedCount = (modelData.shaded || []).filter(Boolean).length;
-                    const textMatches = normalizeAnswer(modelData.textValue) === normalizeAnswer(q.correctAnswer);
-                    const shadedMatches = q.targetShaded ? shadedCount === q.targetShaded : true;
-                    isCorrect = textMatches && shadedMatches;
-                    formattedSummary = `${shadedCount}/${q.totalCells || 12} shaded, Value: ${modelData.textValue}`;
-                    hasAnswer = true;
-                }
-            } else if (q.type === 'matching') {
-                const matches = resp.userAnswer || {};
-                const allFilled = (q.pairs || []).every(p => matches[p.left] && matches[p.left].trim() !== '');
-                if (allFilled) {
-                    isCorrect = (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
-                    formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left] || '?'}`).join('; ');
-                    hasAnswer = true;
-                } else {
-                    showToast("Please select a match for every item before checking!");
-                    return;
-                }
-            } else if (q.type === 'coordinate-plane') {
-                const pt = resp.userAnswer;
-                if (pt && pt.x !== undefined && pt.y !== undefined) {
-                    const expected = String(q.correctAnswer || '').replace(/\s+/g, '');
-                    formattedSummary = `(${pt.x}, ${pt.y})`;
-                    isCorrect = normalizeAnswer(formattedSummary) === normalizeAnswer(expected);
-                    hasAnswer = true;
-                }
-            } else {
-                const inputEl = document.getElementById(`numeric-input-${qId}`);
-                const val = inputEl ? inputEl.value : resp.userAnswer;
-                if (typeof val === 'string' && val.trim() !== '') {
-                    resp.userAnswer = val.trim();
-                    isCorrect = normalizeAnswer(val) === normalizeAnswer(q.correctAnswer);
-                    formattedSummary = val.trim();
-                    hasAnswer = true;
-                }
+        window.finishAndSubmitWeek = function() {
+            const currentQ = weekData.days[studentState.activeDayIndex];
+            if (currentQ) {
+                autoSaveAndGradeIfAnswered(currentQ.id);
             }
-
-            if (!hasAnswer) {
-                showToast("Please enter or select an answer first!");
-                return;
-            }
-
-            const prevHistory = Array.isArray(resp.history) ? resp.history : [];
-            const updatedHistory = [...prevHistory, {
-                answer: formattedSummary,
-                isCorrect: isCorrect,
-                timestamp: new Date().toISOString()
-            }];
-
-            studentState.responses[qId] = {
-                ...resp,
-                displaySummary: formattedSummary,
-                isCorrect: isCorrect,
-                isAnswered: true,
-                attempts: (resp.attempts || 0) + 1,
-                history: updatedHistory
-            };
-
             renderAll();
             scheduleCloudSave();
-            showToast(isCorrect ? "Correct! Answer saved." : "Not quite right yet—try again!");
-        };
-
-        function autoSaveAndGradeIfAnswered(qId) {
-            const q = weekData.days.find(d => d.id === qId);
-            if (!q) return;
-            const resp = studentState.responses[qId];
-            if (!resp) return;
-
-            let isCorrect = false;
-            let formattedSummary = '';
-            let hasAnswer = false;
-
-            if (q.type === 'multiple-choice') {
-                if (resp.selectedIndex !== undefined && resp.selectedIndex !== null) {
-                    const chosenText = q.options[resp.selectedIndex];
-                    isCorrect = normalizeAnswer(chosenText) === normalizeAnswer(q.correctAnswer);
-                    formattedSummary = chosenText;
-                    hasAnswer = true;
-                }
-            } else if (q.type === 'drag-order') {
-                if (Array.isArray(resp.userAnswer) && resp.userAnswer.length === q.items.length) {
-                    isCorrect = resp.userAnswer.every((val, i) => normalizeAnswer(val) === normalizeAnswer(q.correctAnswer[i]));
-                    formattedSummary = resp.userAnswer.join(' → ');
-                    hasAnswer = true;
-                }
-            } else if (q.type === 'model-grid') {
-                const modelData = resp.userAnswer;
-                if (modelData && modelData.textValue && modelData.textValue.trim()) {
-                    const shadedCount = (modelData.shaded || []).filter(Boolean).length;
-                    const textMatches = normalizeAnswer(modelData.textValue) === normalizeAnswer(q.correctAnswer);
-                    const shadedMatches = q.targetShaded ? shadedCount === q.targetShaded : true;
-                    isCorrect = textMatches && shadedMatches;
-                    formattedSummary = `${shadedCount}/${q.totalCells || 12} shaded, Value: ${modelData.textValue}`;
-                    hasAnswer = true;
-                }
-            } else if (q.type === 'matching') {
-                const matches = resp.userAnswer || {};
-                const anyFilled = (q.pairs || []).some(p => matches[p.left] && matches[p.left].trim() !== '');
-                if (anyFilled) {
-                    const allFilled = (q.pairs || []).every(p => matches[p.left] && matches[p.left].trim() !== '');
-                    isCorrect = allFilled && (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
-                    formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left] || '?'}`).join('; ');
-                    hasAnswer = true;
-                }
-            } else if (q.type === 'coordinate-plane') {
-                const pt = resp.userAnswer;
-                if (pt && pt.x !== undefined && pt.y !== undefined) {
-                    const expected = String(q.correctAnswer || '').replace(/\s+/g, '');
-                    formattedSummary = `(${pt.x}, ${pt.y})`;
-                    isCorrect = normalizeAnswer(formattedSummary) === normalizeAnswer(expected);
-                    hasAnswer = true;
-                }
-            } else {
-                if (typeof resp.userAnswer === 'string' && resp.userAnswer.trim() !== '') {
-                    isCorrect = normalizeAnswer(resp.userAnswer) === normalizeAnswer(q.correctAnswer);
-                    formattedSummary = resp.userAnswer.trim();
-                    hasAnswer = true;
-                }
-            }
-
-            if (hasAnswer) {
-                studentState.responses[qId] = {
-                    ...resp,
-                    displaySummary: formattedSummary,
-                    isCorrect: isCorrect,
-                    isAnswered: true,
-                    attempts: resp.attempts || 1
-                };
-                scheduleCloudSave();
-            }
-        }
-
-        window.switchSelectedWeek = function(newWeekId) {
-            if (!allWeeksMap[newWeekId]) return;
-            window._userManuallySwitchedWeek = true;
-            weekData = JSON.parse(JSON.stringify(allWeeksMap[newWeekId]));
-            studentState.activeDayIndex = 0;
-            loadLocalStudentSession();
-            loadCloudStudentSessionForCurrentWeek();
-            updateWeekSelectors();
-            renderAll();
-            renderTeacherResults();
-            renderTeacherEditor();
-            showToast(`Switched to ${weekData.weekTitle}`);
-        };
-
-        window.deleteCurrentWeek = async function() {
-            const weekIds = Object.keys(allWeeksMap);
-            if (weekIds.length <= 1) {
-                showToast("You must keep at least 1 week in your portal!");
-                return;
-            }
-            const idToDelete = weekData.weekId;
-            const titleToDelete = weekData.weekTitle;
-            delete allWeeksMap[idToDelete];
-
-            const remainingIds = Object.keys(allWeeksMap);
-            const fallbackWeekId = remainingIds[0];
-            activePublishedWeekId = fallbackWeekId;
-            weekData = JSON.parse(JSON.stringify(allWeeksMap[fallbackWeekId]));
-            window._userManuallySwitchedWeek = false;
-
-            updateWeekSelectors();
-            loadLocalStudentSession();
-            renderAll();
-            renderTeacherResults();
-            renderTeacherEditor();
-
-            if (db) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
-                        activeWeekId: fallbackWeekId,
-                        weeksMap: allWeeksMap,
-                        cumulativeStandards
-                    }, { merge: true });
-                    showToast(`Deleted "${titleToDelete}" and switched to ${weekData.weekTitle}.`);
-                } catch (err) {
-                    console.error("Delete week error:", err);
-                    showToast("Deleted locally (cloud sync unavailable).");
-                }
-            } else {
-                showToast(`Deleted "${titleToDelete}".`);
+            showToast("All done! Your answers have been saved and submitted.");
+            const summaryCard = document.getElementById('summary-card');
+            if (summaryCard) {
+                summaryCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         };
 
