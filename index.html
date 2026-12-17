@@ -520,16 +520,26 @@
         let allWeeksMap = {};
         let activePublishedWeekId = "week-14";
         let selectedDetailStudentId = null;
-        let cumulativeStandards = [
-            "AL.5.3 • Powers of 10 & Decimal Place Value Patterns",
-            "AL.5.4 • Read, Write, and Compare Decimals to Thousandths",
-            "AL.5.5 • Round Decimals to Any Place",
-            "AL.5.6 • Multi-Digit Whole Number Multiplication",
-            "AL.5.7 • Multi-Digit Whole Number Division",
-            "AL.5.8 • Add, Subtract, Multiply, and Divide Decimals to Hundredths",
-            "AL.5.18 • Volume of Right Rectangular Prisms (Unit Cubes)",
-            "AL.5.19 • Volume Formulas (V = l × w × h and V = B × h)"
-        ];
+        let cumulativeStandards = (() => {
+            try {
+                const saved = localStorage.getItem('spiral_cumulative_standards');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [
+                "AL.5.3 • Powers of 10 & Decimal Place Value Patterns",
+                "AL.5.4 • Read, Write, and Compare Decimals to Thousandths",
+                "AL.5.5 • Round Decimals to Any Place",
+                "AL.5.6 • Multi-Digit Whole Number Multiplication",
+                "AL.5.7 • Multi-Digit Whole Number Division",
+                "AL.5.8 • Add, Subtract, Multiply, and Divide Decimals to Hundredths",
+                "AL.5.18 • Volume of Right Rectangular Prisms (Unit Cubes)",
+                "AL.5.19 • Volume Formulas (V = l × w × h and V = B × h)",
+                "AL.5.20 • Graph points in the first quadrant of the coordinate plane"
+            ];
+        })();
 
         // --- DEFAULT ALABAMA COS / ACAP-ALIGNED WEEKLY SPIRAL REVIEW DATA ---
         const DEFAULT_WEEK_DATA = {
@@ -834,6 +844,7 @@
                             const data = snap.data();
                             if (Array.isArray(data.cumulativeStandards) && data.cumulativeStandards.length > 0) {
                                 cumulativeStandards = data.cumulativeStandards;
+                                try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
                                 renderStandardsBank();
                             }
                             if (data.weeksMap && typeof data.weeksMap === 'object') {
@@ -1668,9 +1679,10 @@
             if (!cumulativeStandards.includes(val)) {
                 cumulativeStandards.push(val);
             }
+            try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
             input.value = '';
             renderStandardsBank();
-            showToast("Standard added to cumulative bank!");
+            showToast("Standard added & saved!");
             if (db) {
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
@@ -1682,6 +1694,7 @@
 
         window.removeStandardFromBank = async function(idx) {
             cumulativeStandards.splice(idx, 1);
+            try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
             renderStandardsBank();
             if (db) {
                 try {
