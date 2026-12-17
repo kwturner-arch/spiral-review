@@ -1447,6 +1447,125 @@
             if (window.lucide) lucide.createIcons();
         };
 
+        function evaluateQuestionResponse(q, saved) {
+            if (!q || !saved) return { answered: false, isCorrect: undefined, displaySummary: '' };
+
+            if (q.type === 'multiple-choice') {
+                if (saved.selectedIndex === undefined || saved.selectedIndex === null) {
+                    return { answered: false, isCorrect: undefined, displaySummary: '' };
+                }
+                const chosen = (q.options && q.options[saved.selectedIndex]) || '';
+                const isCorrect = normalizeAnswer(chosen) === normalizeAnswer(q.correctAnswer);
+                return { answered: true, isCorrect, displaySummary: chosen };
+            }
+
+            if (q.type === 'drag-order') {
+                const currentOrder = Array.isArray(saved.userAnswer) ? saved.userAnswer : null;
+                if (!currentOrder || currentOrder.length === 0) {
+                    return { answered: false, isCorrect: undefined, displaySummary: '' };
+                }
+                const correctArr = Array.isArray(q.correctAnswer) ? q.correctAnswer : [];
+                const isCorrect = currentOrder.length === correctArr.length &&
+                    currentOrder.every((val, i) => normalizeAnswer(val) === normalizeAnswer(correctArr[i]));
+                return { answered: true, isCorrect, displaySummary: currentOrder.join(' → ') };
+            }
+
+            if (q.type === 'model-grid') {
+                const modelState = saved.userAnswer && typeof saved.userAnswer === 'object' ? saved.userAnswer : null;
+                const textVal = modelState ? String(modelState.textValue || '').trim() : '';
+                const shadedCount = modelState && Array.isArray(modelState.shaded) ? modelState.shaded.filter(Boolean).length : 0;
+                if (!textVal && shadedCount === 0) {
+                    return { answered: false, isCorrect: undefined, displaySummary: '' };
+                }
+                const isCorrect = normalizeAnswer(textVal) === normalizeAnswer(q.correctAnswer);
+                return { answered: true, isCorrect, displaySummary: textVal || `${shadedCount} shaded` };
+            }
+
+            if (q.type === 'matching') {
+                const userMatches = saved.userAnswer && typeof saved.userAnswer === 'object' ? saved.userAnswer : {};
+                const pairs = q.pairs || [];
+                const answeredKeys = Object.keys(userMatches).filter(k => String(userMatches[k] || '').trim() !== '');
+                if (answeredKeys.length === 0) {
+                    return { answered: false, isCorrect: undefined, displaySummary: '' };
+                }
+                const isCorrect = pairs.length > 0 && pairs.every(pair =>
+                    normalizeAnswer(userMatches[pair.left]) === normalizeAnswer(pair.right)
+                );
+                const summary = pairs.map(p => `${p.left} = ${userMatches[p.left] || '?'}`).join('; ');
+                return { answered: true, isCorrect, displaySummary: summary };
+            }
+
+            if (q.type === 'coordinate-plane') {
+                const plotted = saved.userAnswer && typeof saved.userAnswer === 'object' && saved.userAnswer.x !== undefined
+                    ? saved.userAnswer
+                    : null;
+                if (!plotted) {
+                    return { answered: false, isCorrect: undefined, displaySummary: '' };
+                }
+                const plottedStr = `(${plotted.x}, ${plotted.y})`;
+                const isCorrect = normalizeAnswer(plottedStr) === normalizeAnswer(q.correctAnswer);
+                return { answered: true, isCorrect, displaySummary: plottedStr };
+            }
+
+            // numeric / text
+            const rawVal = typeof saved.userAnswer === 'string' ? saved.userAnswer.trim() : '';
+            if (!rawVal) {
+                return { answered: false, isCorrect: undefined, displaySummary: '' };
+            }
+            const isCorrect = normalizeAnswer(rawVal) === normalizeAnswer(q.correctAnswer);
+            return { answered: true, isCorrect, displaySummary: rawVal };
+        }
+
+        function autoSaveAndGradeIfAnswered(qId) {
+            const q = weekData.days.find(d => d.id === qId);
+            if (!q) return;
+            const prev = studentState.responses[qId] || {};
+            const result = evaluateQuestionResponse(q, prev);
+            if (!result.answered) return;
+
+            studentState.responses[qId] = {
+                ...prev,
+                isAnswered: true,
+                isCorrect: result.isCorrect,
+                displaySummary: result.displaySummary
+            };
+            scheduleCloudSave();
+        }
+
+        window.checkAnswer = function(qId) {
+            const q = weekData.days.find(d => d.id === qId);
+            if (!q) return;
+            const prev = studentState.responses[qId] || {};
+            const result = evaluateQuestionResponse(q, prev);
+            if (!result.answered) {
+                showToast("Please enter or select an answer first!");
+                return;
+            }
+
+            const prevHistory = Array.isArray(prev.history) ? [...prev.history] : [];
+            const lastEntry = prevHistory[prevHistory.length - 1];
+            if (!lastEntry || lastEntry.answer !== result.displaySummary || lastEntry.isCorrect !== result.isCorrect) {
+                prevHistory.push({
+                    answer: result.displaySummary,
+                    isCorrect: result.isCorrect,
+                    at: new Date().toISOString()
+                });
+            }
+
+            studentState.responses[qId] = {
+                ...prev,
+                isAnswered: true,
+                isCorrect: result.isCorrect,
+                displaySummary: result.displaySummary,
+                attempts: prevHistory.length,
+                history: prevHistory
+            };
+
+            renderAll();
+            scheduleCloudSave();
+            showToast(result.isCorrect ? "Correct! Answer saved." : "Answer saved—give it another try!");
+        };
+
         window.selectDayTab = function(idx) {
             // Auto-save & grade the current problem if the student entered an answer before moving on
             const currentQ = weekData.days[studentState.activeDayIndex];
