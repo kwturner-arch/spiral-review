@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Spiral Review</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .tab-active {
+            border-bottom: 3px solid #2563eb;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-brand-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 id="header-week-title" class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-tight">Week 14 Spiral Review</h1>
+                    <div class="flex items-center space-x-2 text-xs text-slate-500">
+                        <span id="header-subtitle" class="hidden sm:inline">AL Math Standards • ACAP Spiral Review</span>
+                        <span id="sync-status-badge" class="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>Connecting...</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <!-- Week Archive Selector (Allows viewing past or current weeks) -->
+                <div class="relative">
+                    <select id="week-selector-dropdown" onchange="switchSelectedWeek(this.value)" title="Select Week"
+                        class="appearance-none bg-slate-100 hover:bg-slate-200/70 border border-slate-200 text-slate-800 text-xs font-semibold rounded-xl pl-3 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer">
+                        <option value="week-14">Week 14</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+
+                <!-- Progress Pill (Student Mode) -->
+                <div id="student-progress-pill" class="hidden sm:flex items-center bg-slate-100 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 border border-slate-200">
+                    <span id="completed-count">0</span>/5 Complete
+                </div>
+
+                <!-- Teacher Dashboard & Setup Button -->
+                <button id="toggle-teacher-btn" onclick="toggleTeacherModal()" class="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-amber-400"></i>
+                    <span>Teacher Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- Student Name / Identity Banner -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-grow">
+                <div class="flex items-center justify-between mb-1">
+                    <label for="student-name-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Student Account &amp; Name</label>
+                    <span id="student-id-display" class="text-[11px] font-mono text-slate-400"></span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div class="relative flex-grow max-w-md">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <input type="text" id="student-name-input" placeholder="Enter your First and Last Name..." 
+                            class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+                            oninput="handleStudentNameChange(this.value)">
+                    </div>
+
+                    <!-- Google Sign-In Button / Signed-In Pill -->
+                    <button type="button" id="google-signin-btn" onclick="signInStudentWithGoogle()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 shadow-sm transition shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <span>Sign in with Google</span>
+                    </button>
+
+                    <div id="google-signed-in-pill" class="hidden inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-800 shrink-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="google-user-email" class="truncate max-w-[160px]">student@school.org</span>
+                        <button type="button" onclick="signOutStudentGoogle()" class="text-slate-500 hover:text-rose-600 font-bold ml-1 underline">Sign Out</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-xs text-slate-600 bg-brand-50 border border-brand-100 px-3.5 py-2.5 rounded-xl shrink-0">
+                <i data-lucide="cloud-check" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                <span>Sign in with Google to save &amp; sync across any Chromebook.</span>
+            </div>
+        </div>
+
+        <!-- Problem Selector Tabs (Problem 1 - Problem 5) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+            <div class="grid grid-cols-5 border-b border-slate-200 bg-slate-50/70" id="day-tabs-container">
+                <!-- Tabs injected via JS -->
+            </div>
+
+            <!-- Active Problem Card -->
+            <div id="problem-container" class="p-5 sm:p-8">
+                <!-- Active problem content injected via JS -->
+            </div>
+        </div>
+
+        <!-- Completion & Google Classroom Submission Card -->
+        <div id="summary-card" class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 sm:p-8 shadow-md border border-slate-700">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <div class="inline-flex items-center space-x-2 bg-emerald-500/20 px-3 py-1 rounded-full text-xs font-semibold text-emerald-300 border border-emerald-400/30 mb-3">
+                        <i data-lucide="cloud-check" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Auto-Submitted to Teacher</span>
+                    </div>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold mb-2">Finished Your 5 Problems?</h2>
+                    <p class="text-slate-300 text-sm max-w-xl leading-relaxed">
+                        You're all set! Every answer you check is automatically saved and sent directly to your teacher's portal—no need to copy or turn in a receipt.
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
+                    <button onclick="openReceiptPreview()" class="flex items-center justify-center space-x-2 bg-white/10 hover:bg-white/20 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span>View My Summary</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5-Problem Mini Status Bar -->
+            <div class="mt-6 pt-6 border-t border-slate-700/80 grid grid-cols-5 gap-2 sm:gap-4" id="summary-status-grid">
+                <!-- Status boxes injected via JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Teacher Portal Modal (Student Results + Weekly Setup) -->
+    <div id="teacher-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <i data-lucide="graduation-cap" class="w-6 h-6 text-amber-400"></i>
+                    <div>
+                        <h3 class="font-display font-bold text-lg leading-tight">Teacher Portal</h3>
+                        <p class="text-xs text-slate-400">View student answers & configure weekly questions</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-2">
+                    <div class="bg-slate-800 p-1 rounded-xl flex text-xs font-semibold">
+                        <button id="tab-btn-results" onclick="switchTeacherTab('results')" class="px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition">
+                            Student Answers (<span id="student-submission-count">0</span>)
+                        </button>
+                        <button id="tab-btn-setup" onclick="switchTeacherTab('setup')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">
+                            Edit Weekly Questions
+                        </button>
+                    </div>
+                    <button onclick="toggleTeacherModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition ml-2">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 1: STUDENT RESULTS & ANSWERS -->
+            <div id="teacher-tab-results" class="p-6 overflow-y-auto flex-grow space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h4 class="font-display font-bold text-slate-900 text-sm">Live Class Results —</h4>
+                            <select id="teacher-results-week-select" onchange="switchSelectedWeek(this.value)"
+                                class="bg-white border border-slate-300 text-slate-900 text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="week-14">Week 14 Spiral Review</option>
+                            </select>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Switch weeks above to view past gradebooks, or click any student row to inspect their answers.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportClassCSV()" class="flex items-center space-x-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm transition">
+                            <i data-lucide="download" class="w-4 h-4 text-brand-600"></i>
+                            <span>Export CSV for Gradebook</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Student Results Table -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3 px-4">Student Name</th>
+                                    <th class="py-3 px-2 text-center">Q1</th>
+                                    <th class="py-3 px-2 text-center">Q2</th>
+                                    <th class="py-3 px-2 text-center">Q3</th>
+                                    <th class="py-3 px-2 text-center">Q4</th>
+                                    <th class="py-3 px-2 text-center">Q5</th>
+                                    <th class="py-3 px-4 text-center">Score</th>
+                                    <th class="py-3 px-4 text-right">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-results-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Populated live from Firestore -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tier 2 Question Accuracy Analytics (% Right / % Wrong per Question) -->
+                <div id="question-analytics-panel" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h5 class="font-display font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 text-brand-600"></i>
+                                <span>Question Accuracy &amp; Tier 2 Intervention Breakdown</span>
+                            </h5>
+                            <p class="text-xs text-slate-500 mt-0.5">Shows % Right vs. % Wrong for each problem based on saved student submissions.</p>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>&ge;75%
+                            <span class="inline-block w-2 h-2 rounded-full bg-amber-500 ml-2 mr-1"></span>50–74%
+                            <span class="inline-block w-2 h-2 rounded-full bg-rose-500 ml-2 mr-1"></span>&lt;50% (Reteach)
+                        </span>
+                    </div>
+                    <div id="question-analytics-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <!-- Injected via renderTeacherResults() -->
+                    </div>
+                </div>
+
+                <!-- Expanded Student Detail Drawer -->
+                <div id="student-detail-panel" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+                        <div>
+                            <h5 id="detail-student-name" class="font-display font-bold text-base text-slate-900">Student Name</h5>
+                            <p id="detail-student-meta" class="text-xs text-slate-500">Last updated: --</p>
+                        </div>
+                        <button onclick="closeStudentDetail()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-200">
+                            Close Details
+                        </button>
+                    </div>
+                    <div id="detail-questions-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Student's 5 answers injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: EDIT WEEKLY QUESTIONS -->
+            <div id="teacher-tab-setup" class="hidden p-6 overflow-y-auto space-y-6 flex-grow">
+                <!-- Cumulative Standards Bank Section -->
+                <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-700 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i>
+                                <h4 class="font-display font-bold text-sm text-white">Cumulative Standards Bank (Previously Taught + New)</h4>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-0.5">
+                                Track every standard covered so far. Add new standards each week to build your running spiral pool.
+                            </p>
+                        </div>
+                        <span id="standards-bank-count" class="text-xs font-semibold bg-white/10 text-amber-300 px-3 py-1 rounded-full self-start sm:self-center">
+                            5 Standards Covered
+                        </span>
+                    </div>
+
+                    <!-- Standards Pills Container -->
+                    <div id="standards-bank-pills" class="flex flex-wrap gap-2 pt-1">
+                        <!-- Standard tags injected via JS -->
+                    </div>
+
+                    <!-- Add New Standard Input -->
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input type="text" id="new-standard-input" placeholder="Add new AL COS standard (e.g., AL.5.12 • Multiplying Fractions)..." 
+                            onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addStandardToBank(); }"
+                            class="flex-grow px-3.5 py-2 bg-slate-800 border border-slate-600 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <button type="button" onclick="addStandardToBank()" class="flex items-center justify-center space-x-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Add Standard</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-brand-50/70 border border-brand-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="font-display font-bold text-slate-900 text-sm">Add a New Week or Edit Current Week</h4>
+                        <p class="text-xs text-slate-600 mt-0.5">
+                            Click <strong>+ Start Next Week</strong> to automatically generate 5 fresh ACAP-aligned problems (with randomized numbers &amp; answer keys) from your Standards Bank.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="prepareNextWeekTemplate()" class="flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm transition">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span>+ Start Next Week (Auto-Generate)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Week Title</label>
+                        <input type="text" id="edit-week-title" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Grade & Subject Label</label>
+                        <input type="text" id="edit-subject" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Week ID (Unique Archive Key)</label>
+                        <input type="text" id="edit-week-id" placeholder="e.g., week-15" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Manual Editor / Review Questions -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-display font-bold text-slate-900 text-base">Weekly Problems (1 – 5)</h4>
+                        <span class="text-xs text-slate-500">Saved permanently in your weekly archive</span>
+                    </div>
+                    <div id="teacher-questions-editor" class="space-y-4">
+                        <!-- Editable cards injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+                <button onclick="resetMyOwnProgress()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-lg hover:bg-rose-50 transition">
+                    Clear My Test Session
+                </button>
+                <div class="flex items-center space-x-3">
+                    <button onclick="toggleTeacherModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200 transition">Close</button>
+                    <button id="publish-week-btn" onclick="saveAndPublishWeek()" class="hidden px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition">
+                        Publish Week to Class
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Teacher PIN Lock Modal -->
+    <div id="teacher-pin-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="lock" class="w-4 h-4 text-amber-400"></i>
+                    <h3 class="font-display font-bold text-base">Teacher Access Required</h3>
+                </div>
+                <button onclick="closeTeacherPinModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Enter your 4-digit Teacher PIN to view student answers and manage weekly questions.
+                </p>
+                <div>
+                    <input type="password" id="teacher-pin-input" maxlength="8" inputmode="numeric" placeholder="Enter PIN..."
+                        onkeydown="if(event.key === 'Enter'){ event.preventDefault(); verifyTeacherPin(); }"
+                        class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-300 rounded-xl text-center text-lg font-mono font-bold tracking-widest focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    <p id="teacher-pin-error" class="hidden text-xs font-semibold text-rose-600 mt-2 text-center">
+                        Incorrect PIN. Please try again.
+                    </p>
+                </div>
+                <div class="flex items-center justify-end space-x-2 pt-1">
+                    <button type="button" onclick="closeTeacherPinModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="verifyTeacherPin()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+                        Unlock Portal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Score Report Preview Modal -->
+    <div id="report-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-display font-bold text-lg">Student Completion Report</h3>
+                <button onclick="closeReceiptPreview()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <pre id="receipt-text-preview" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed"></pre>
+                <div class="mt-4 flex justify-end space-x-3">
+                    <button onclick="closeReceiptPreview()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Close</button>
+                    <button onclick="copyCompletionReceipt(); closeReceiptPreview();" class="flex items-center space-x-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold px-4 py-2 rounded-xl text-sm">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Copy for Google Classroom</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center space-x-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Saved!</span>
+        </div>
+    </div>
+
+    <!-- Firebase & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, signInWithPopup, signOut, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // CLOUD CONFIGURATION (Connected to math-tasks-2616b)
+        // =========================================================================
+        const NETLIFY_CLOUD_CONFIG = {
+            apiKey: "AIzaSyCnt7sRcJmX131Nj-Mn7Keq3He93lBsLss",
+            authDomain: "math-tasks-2616b.firebaseapp.com",
+            projectId: "math-tasks-2616b",
+            storageBucket: "math-tasks-2616b.firebasestorage.app",
+            messagingSenderId: "369612340194",
+            appId: "1:369612340194:web:61bd1d0009725f807397bb"
+        };
+
+        // --- FIREBASE INITIALIZATION ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'netlify-spiral-review';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : (NETLIFY_CLOUD_CONFIG.apiKey ? NETLIFY_CLOUD_CONFIG : null);
+        
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let saveTimeout = null;
+        let allSubmissions = [];
+        let allWeeksMap = {};
+        let activePublishedWeekId = "week-14";
+        let selectedDetailStudentId = null;
+        let cumulativeStandards = [
+            "AL.5.3 • Powers of 10 & Decimal Place Value Patterns",
+            "AL.5.4 • Read, Write, and Compare Decimals to Thousandths",
+            "AL.5.5 • Round Decimals to Any Place",
+            "AL.5.6 • Multi-Digit Whole Number Multiplication",
+            "AL.5.7 • Multi-Digit Whole Number Division",
+            "AL.5.8 • Add, Subtract, Multiply, and Divide Decimals to Hundredths",
+            "AL.5.18 • Volume of Right Rectangular Prisms (Unit Cubes)",
+            "AL.5.19 • Volume Formulas (V = l × w × h and V = B × h)"
+        ];
+
+        // --- DEFAULT ALABAMA COS / ACAP-ALIGNED WEEKLY SPIRAL REVIEW DATA ---
+        const DEFAULT_WEEK_DATA = {
+            weekId: "week-14",
+            weekTitle: "Week 14 Spiral Review",
+            subject: "Grade 5 AL Math • ACAP Spiral Review",
+            days: [
+                {
+                    id: "q1",
+                    label: "Problem 1",
+                    standard: "AL.5.4 • Read, Write, and Compare Decimals to Thousandths",
+                    type: "drag-order",
+                    prompt: "A meteorologist recorded the rainfall (in inches) for four Alabama cities during a spring storm. Drag and drop the rainfall amounts into order from LEAST to GREATEST.",
+                    items: ["3.409 in.", "3.049 in.", "3.49 in.", "3.094 in."],
+                    correctAnswer: ["3.049 in.", "3.094 in.", "3.409 in.", "3.49 in."],
+                    hint: "Compare digits from left to right starting with the ones place, then tenths, hundredths, and thousandths.",
+                    explanation: "From least to greatest: 3.049 < 3.094 < 3.409 < 3.490."
+                },
+                {
+                    id: "q2",
+                    label: "Problem 2",
+                    standard: "AL.5.19 • Volume Formulas (V = l × w × h and V = B × h)",
+                    type: "numeric",
+                    prompt: "A shipping crate shaped like a right rectangular prism has a base area of 48 square inches and a height of 14 inches. A smaller box inside the crate has a volume of 195 cubic inches. How many cubic inches of empty space remain inside the crate? Enter your answer as a whole number.",
+                    correctAnswer: "477",
+                    hint: "Use V = B × h (48 × 14) to find the total volume of the crate, then subtract the 195 cubic inches taken up by the smaller box.",
+                    explanation: "Total volume = 48 × 14 = 672 cubic inches. Empty space = 672 − 195 = 477 cubic inches."
+                },
+                {
+                    id: "q3",
+                    label: "Problem 3",
+                    standard: "AL.5.8 • Add, Subtract, Multiply, and Divide Decimals to Hundredths",
+                    type: "model-grid",
+                    prompt: "Use the 10-part decimal bar model below to represent 0.3 + 0.4. Click the tenths bars to shade the total sum, then type the decimal value in the box.",
+                    totalCells: 10,
+                    targetShaded: 7,
+                    denominatorLabel: "(Decimal Sum)",
+                    correctAnswer: "0.7",
+                    hint: "Each bar represents 0.1 (one tenth). Shade 3 bars for 0.3 and 4 more bars for 0.4, then write the sum as a decimal.",
+                    explanation: "3 tenths + 4 tenths = 7 tenths, which is 0.7."
+                },
+                {
+                    id: "q4",
+                    label: "Problem 4",
+                    standard: "AL.5.3 • Powers of 10 & Decimal Place Value Patterns",
+                    type: "matching",
+                    prompt: "Match each expression involving powers of 10 on the left with its equivalent value on the right.",
+                    pairs: [
+                        { left: "4.65 × 10²", right: "465" },
+                        { left: "46.5 ÷ 10²", right: "0.465" },
+                        { left: "0.465 × 10³", right: "465.0" }
+                    ],
+                    correctAnswer: {
+                        "4.65 × 10²": "465",
+                        "46.5 ÷ 10²": "0.465",
+                        "0.465 × 10³": "465.0"
+                    },
+                    hint: "Multiplying by 10ⁿ shifts digits to the left n places; dividing by 10ⁿ shifts digits to the right n places.",
+                    explanation: "4.65 × 100 = 465; 46.5 ÷ 100 = 0.465; and 0.465 × 1,000 = 465.0."
+                },
+                {
+                    id: "q5",
+                    label: "Problem 5",
+                    standard: "AL.5.5 • Round Decimals to Any Place",
+                    type: "multiple-choice",
+                    prompt: "A runner completed a 5K race in 24.846 minutes. Which statement correctly shows this race time rounded to the nearest tenth AND to the nearest hundredth?",
+                    options: [
+                        "Nearest tenth: 24.8 minutes; Nearest hundredth: 24.85 minutes",
+                        "Nearest tenth: 24.9 minutes; Nearest hundredth: 24.84 minutes",
+                        "Nearest tenth: 24.8 minutes; Nearest hundredth: 24.84 minutes",
+                        "Nearest tenth: 25.0 minutes; Nearest hundredth: 24.85 minutes"
+                    ],
+                    correctAnswer: "Nearest tenth: 24.8 minutes; Nearest hundredth: 24.85 minutes",
+                    hint: "To round to the tenths place, look at the hundredths digit (4). To round to the hundredths place, look at the thousandths digit (6).",
+                    explanation: "In 24.846, the hundredths digit is 4 (< 5), so it rounds to 24.8. The thousandths digit is 6 (≥ 5), so it rounds to 24.85."
+                }
+            ]
+        };
+
+        let weekData = JSON.parse(JSON.stringify(DEFAULT_WEEK_DATA));
+        allWeeksMap[DEFAULT_WEEK_DATA.weekId] = JSON.parse(JSON.stringify(DEFAULT_WEEK_DATA));
+
+        let studentState = {
+            studentName: localStorage.getItem('spiral_student_name') || "",
+            activeDayIndex: 0,
+            responses: {}
+        };
+
+        // --- HELPERS ---
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function normalizeAnswer(val) {
+            return String(val || '').trim().toLowerCase().replace(/\s+/g, '');
+        }
+
+        function getSessionKey() {
+            const uid = currentUser ? currentUser.uid : (localStorage.getItem('spiral_local_uid') || (() => {
+                const id = 'stu_' + Math.random().toString(36).substring(2, 10);
+                localStorage.setItem('spiral_local_uid', id);
+                return id;
+            })());
+            return `${weekData.weekId}__${uid}`;
+        }
+
+        function updateSyncBadge(text, colorClass) {
+            const badge = document.getElementById('sync-status-badge');
+            if (!badge) return;
+            badge.className = `inline-flex items-center gap-1 font-medium ${colorClass}`;
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-current"></span><span>${escapeHtml(text)}</span>`;
+        }
+
+        window.showToast = function(msg) {
+            const toast = document.getElementById('toast-notification');
+            const label = document.getElementById('toast-message');
+            if (!toast || !label) return;
+            label.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        };
+
+        // --- LOCAL & CLOUD STORAGE ---
+        function loadLocalStudentSession() {
+            try {
+                const saved = localStorage.getItem(`spiral_session_${weekData.weekId}`);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    studentState.responses = parsed.responses || {};
+                    if (parsed.studentName && !studentState.studentName) {
+                        studentState.studentName = parsed.studentName;
+                    }
+                } else {
+                    studentState.responses = {};
+                }
+            } catch (e) {
+                console.warn("Local session read warning:", e);
+            }
+        }
+
+        function saveLocalStudentSession() {
+            try {
+                localStorage.setItem(`spiral_session_${weekData.weekId}`, JSON.stringify({
+                    studentName: studentState.studentName,
+                    responses: studentState.responses
+                }));
+                if (studentState.studentName) {
+                    localStorage.setItem('spiral_student_name', studentState.studentName);
+                }
+            } catch (e) {
+                console.warn("Local session write warning:", e);
+            }
+        }
+
+        function scheduleCloudSave() {
+            saveLocalStudentSession();
+            if (!db || !currentUser) return;
+            updateSyncBadge("Saving...", "text-amber-600");
+            if (saveTimeout) clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(async () => {
+                try {
+                    const docId = getSessionKey();
+                    const score = weekData.days.reduce((acc, d) => acc + (studentState.responses[d.id]?.isCorrect ? 1 : 0), 0);
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions', docId), {
+                        weekId: weekData.weekId,
+                        studentUid: currentUser.uid,
+                        studentEmail: currentUser.email || "",
+                        studentName: studentState.studentName || currentUser.displayName || "Anonymous Student",
+                        responses: studentState.responses,
+                        score: score,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                    updateSyncBadge("Saved to Cloud", "text-emerald-600");
+                } catch (err) {
+                    console.error("Cloud save error:", err);
+                    updateSyncBadge("Saved Locally", "text-amber-600");
+                }
+            }, 600);
+        }
+
+        async function loadCloudStudentSessionForCurrentWeek() {
+            if (!db || !currentUser || currentUser.isAnonymous) return;
+            try {
+                const docId = getSessionKey();
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions', docId));
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (data.responses && typeof data.responses === 'object') {
+                        studentState.responses = data.responses;
+                    }
+                    if (data.studentName && !studentState.studentName) {
+                        studentState.studentName = data.studentName;
+                    }
+                    saveLocalStudentSession();
+                    renderAll();
+                }
+            } catch (e) {
+                console.warn("Cloud student session load warning:", e);
+            }
+        }
+
+        function updateGoogleAuthUI(user) {
+            const btn = document.getElementById('google-signin-btn');
+            const pill = document.getElementById('google-signed-in-pill');
+            const emailEl = document.getElementById('google-user-email');
+            if (!btn || !pill) return;
+
+            if (user && !user.isAnonymous && user.email) {
+                btn.classList.add('hidden');
+                pill.classList.remove('hidden');
+                if (emailEl) emailEl.textContent = user.email;
+                if (user.displayName && !studentState.studentName) {
+                    studentState.studentName = user.displayName;
+                    const nameInput = document.getElementById('student-name-input');
+                    if (nameInput) nameInput.value = user.displayName;
+                    saveLocalStudentSession();
+                }
+            } else {
+                btn.classList.remove('hidden');
+                pill.classList.add('hidden');
+            }
+        }
+
+        window.signInStudentWithGoogle = async function() {
+            if (!auth) {
+                showToast("Connect Firebase Cloud first to enable Google Sign-In.");
+                return;
+            }
+            try {
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                const result = await signInWithPopup(auth, provider);
+                if (result.user) {
+                    currentUser = result.user;
+                    updateGoogleAuthUI(result.user);
+                    await loadCloudStudentSessionForCurrentWeek();
+                    showToast(`Signed in as ${result.user.email}!`);
+                }
+            } catch (err) {
+                console.error("Google sign-in error:", err);
+                showToast("Google Sign-In canceled or blocked—enable Google in Firebase Auth.");
+            }
+        };
+
+        window.signOutStudentGoogle = async function() {
+            if (!auth) return;
+            try {
+                await signOut(auth);
+                await signInAnonymously(auth);
+                updateGoogleAuthUI(null);
+                showToast("Signed out.");
+            } catch (err) {
+                console.warn("Sign out error:", err);
+            }
+        };
+
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                updateSyncBadge("Local Mode", "text-slate-500");
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    currentUser = user;
+                    updateGoogleAuthUI(user);
+                    if (!user) return;
+                    const idEl = document.getElementById('student-id-display');
+                    if (idEl) idEl.textContent = user.isAnonymous ? `Guest Session: ${user.uid.slice(0, 6)}` : `Google Synced`;
+                    updateSyncBadge(user.isAnonymous ? "Live Sync Active" : "Google Cloud Sync", "text-emerald-600");
+
+                    await loadCloudStudentSessionForCurrentWeek();
+
+                    // Listen to config / archive metadata
+                    const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta');
+                    onSnapshot(metaRef, (snap) => {
+                        if (snap.exists()) {
+                            const data = snap.data();
+                            if (Array.isArray(data.cumulativeStandards) && data.cumulativeStandards.length > 0) {
+                                cumulativeStandards = data.cumulativeStandards;
+                                renderStandardsBank();
+                            }
+                            if (data.weeksMap && typeof data.weeksMap === 'object') {
+                                allWeeksMap = { ...allWeeksMap, ...data.weeksMap };
+                            }
+                            if (data.activeWeekId && allWeeksMap[data.activeWeekId] && !window._userManuallySwitchedWeek) {
+                                activePublishedWeekId = data.activeWeekId;
+                                weekData = JSON.parse(JSON.stringify(allWeeksMap[activePublishedWeekId]));
+                                loadLocalStudentSession();
+                            }
+                            updateWeekSelectors();
+                            renderAll();
+                        }
+                    }, (err) => console.warn("Config snapshot warning:", err));
+
+                    // Listen to all student submissions
+                    const subsCol = collection(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions');
+                    onSnapshot(subsCol, (snapshot) => {
+                        allSubmissions = [];
+                        snapshot.forEach((docSnap) => {
+                            allSubmissions.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        renderTeacherResults();
+                    }, (err) => console.warn("Submissions snapshot warning:", err));
+                });
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                updateSyncBadge("Offline Mode", "text-slate-500");
+            }
+        }
+
+        // --- RENDERING FUNCTIONS ---
+        function renderAll() {
+            const titleEl = document.getElementById('header-week-title');
+            const subEl = document.getElementById('header-subtitle');
+            const nameInput = document.getElementById('student-name-input');
+            if (titleEl) titleEl.textContent = weekData.weekTitle;
+            if (subEl) subEl.textContent = weekData.subject;
+            if (nameInput && nameInput.value !== studentState.studentName) {
+                nameInput.value = studentState.studentName;
+            }
+
+            const completedCount = weekData.days.filter(d => studentState.responses[d.id]?.isCorrect).length;
+            const countEl = document.getElementById('completed-count');
+            if (countEl) countEl.textContent = completedCount;
+
+            renderProblemTabs();
+            renderActiveProblem();
+            renderSummaryGrid();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderProblemTabs() {
+            const container = document.getElementById('day-tabs-container');
+            if (!container) return;
+            container.innerHTML = weekData.days.map((day, idx) => {
+                const isActive = idx === studentState.activeDayIndex;
+                const resp = studentState.responses[day.id];
+                let statusIcon = `<span class="w-2 h-2 rounded-full bg-slate-300"></span>`;
+                if (resp?.isCorrect === true) {
+                    statusIcon = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>`;
+                } else if (resp?.isCorrect === false) {
+                    statusIcon = `<i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>`;
+                }
+
+                return `
+                    <button type="button" onclick="selectDayTab(${idx})"
+                        class="py-3.5 px-2 flex flex-col sm:flex-row items-center justify-center gap-1.5 text-xs sm:text-sm transition border-r last:border-r-0 border-slate-200 ${isActive ? 'bg-white tab-active' : 'text-slate-600 hover:bg-slate-100/80'}">
+                        ${statusIcon}
+                        <span>${escapeHtml(day.label)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderActiveProblem() {
+            const container = document.getElementById('problem-container');
+            if (!container) return;
+            const q = weekData.days[studentState.activeDayIndex];
+            if (!q) return;
+
+            const saved = studentState.responses[q.id] || {};
+            const scratchpadVal = saved.scratchpad || '';
+            const showHint = saved.showHint || false;
+
+            let answerInputHtml = '';
+            if (q.type === 'multiple-choice') {
+                const letters = ['A', 'B', 'C', 'D'];
+                const selectedIdx = saved.selectedIndex !== undefined ? saved.selectedIndex : null;
+                answerInputHtml = `<div class="space-y-3 mb-6">`;
+                (q.options || []).forEach((opt, idx) => {
+                    let cardStyle = "border-slate-200 bg-white hover:border-brand-400 hover:bg-slate-50/80";
+                    let badgeStyle = "bg-slate-100 text-slate-600 border-slate-300";
+
+                    if (selectedIdx === idx && saved.isCorrect === undefined) {
+                        cardStyle = "border-brand-500 bg-brand-50/60 ring-1 ring-brand-500";
+                        badgeStyle = "bg-brand-600 text-white border-brand-600";
+                    } else if (selectedIdx === idx && saved.isCorrect !== undefined) {
+                        if (saved.isCorrect) {
+                            cardStyle = "border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500";
+                            badgeStyle = "bg-emerald-600 text-white border-emerald-600";
+                        } else {
+                            cardStyle = "border-rose-400 bg-rose-50/50";
+                            badgeStyle = "bg-rose-600 text-white border-rose-600";
+                        }
+                    }
+
+                    answerInputHtml += `
+                        <button type="button" onclick="selectMCOption('${q.id}', ${idx})" 
+                            class="w-full text-left p-4 rounded-xl border transition flex items-start space-x-3.5 ${cardStyle}">
+                            <span class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${badgeStyle}">
+                                ${letters[idx]}
+                            </span>
+                            <span class="text-sm sm:text-base font-medium text-slate-800 leading-snug">${escapeHtml(opt)}</span>
+                        </button>
+                    `;
+                });
+                answerInputHtml += `</div>`;
+            } else if (q.type === 'drag-order') {
+                const currentOrder = Array.isArray(saved.userAnswer) && saved.userAnswer.length === q.items.length
+                    ? saved.userAnswer
+                    : [...q.items];
+                answerInputHtml = `
+                    <div class="mb-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                <i data-lucide="grip-vertical" class="w-4 h-4 text-brand-600"></i>
+                                Drag tiles or use arrows to order (Top = First / Least)
+                            </span>
+                            <button type="button" onclick="resetDragOrder('${q.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset Order</button>
+                        </div>
+                        <div id="drag-list-${q.id}" class="space-y-2.5">
+                            ${currentOrder.map((item, idx) => `
+                                <div draggable="true"
+                                    ondragstart="handleDragStart(event, '${q.id}', ${idx})"
+                                    ondragover="handleDragOver(event)"
+                                    ondrop="handleDrop(event, '${q.id}', ${idx})"
+                                    class="flex items-center justify-between bg-white border-2 border-slate-200 hover:border-brand-400 rounded-xl px-4 py-3 shadow-sm cursor-grab active:cursor-grabbing transition select-none">
+                                    <div class="flex items-center space-x-3">
+                                        <span class="w-6 h-6 rounded-md bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center border border-brand-200">${idx + 1}</span>
+                                        <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-400"></i>
+                                        <span class="font-semibold text-slate-800 text-sm sm:text-base">${escapeHtml(item)}</span>
+                                    </div>
+                                    <div class="flex items-center space-x-1">
+                                        <button type="button" onclick="moveDragItem('${q.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30" title="Move Up">
+                                            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                                        </button>
+                                        <button type="button" onclick="moveDragItem('${q.id}', ${idx}, 1)" ${idx === currentOrder.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30" title="Move Down">
+                                            <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (q.type === 'model-grid') {
+                const totalCells = q.totalCells || 12;
+                const modelState = (saved.userAnswer && typeof saved.userAnswer === 'object')
+                    ? saved.userAnswer
+                    : { shaded: Array(totalCells).fill(false), textValue: '' };
+                const shadedCount = (modelState.shaded || []).filter(Boolean).length;
+                answerInputHtml = `
+                    <div class="mb-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Interactive Fraction / Area Model (Click cells to shade)</span>
+                            <span class="text-xs font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-lg">${shadedCount} of ${totalCells} shaded</span>
+                        </div>
+                        <div class="grid grid-cols-6 sm:grid-cols-12 gap-1.5 bg-white p-3 rounded-xl border border-slate-200">
+                            ${Array.from({ length: totalCells }).map((_, cellIdx) => {
+                                const isShaded = modelState.shaded && modelState.shaded[cellIdx];
+                                return `
+                                    <button type="button" onclick="toggleModelCell('${q.id}', ${cellIdx})"
+                                        class="h-12 rounded-lg border-2 transition flex items-center justify-center text-xs font-bold ${isShaded ? 'bg-brand-600 border-brand-700 text-white shadow-inner' : 'bg-slate-100 border-slate-300 text-slate-400 hover:bg-slate-200'}">
+                                        1/${totalCells}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="flex items-center space-x-3 pt-1">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Complete Value:</label>
+                            <input type="text" id="model-input-${q.id}" value="${escapeHtml(modelState.textValue || '')}"
+                                oninput="handleModelTextInput('${q.id}', this.value)"
+                                placeholder="?"
+                                class="w-24 px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-base font-bold text-center focus:outline-none focus:border-brand-500">
+                            <span class="text-base font-bold text-slate-700">${escapeHtml(q.denominatorLabel || '/ ' + totalCells)}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (q.type === 'matching') {
+                const pairs = q.pairs || [];
+                const rightOptions = pairs.map(p => p.right).slice().sort();
+                const userMatches = (saved.userAnswer && typeof saved.userAnswer === 'object') ? saved.userAnswer : {};
+                answerInputHtml = `
+                    <div class="mb-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500">Match each item on the left with its pair on the right</span>
+                        <div class="space-y-2.5">
+                            ${pairs.map((pair, pIdx) => {
+                                const selectedVal = userMatches[pair.left] || '';
+                                return `
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center bg-white p-3 rounded-xl border border-slate-200">
+                                        <div class="sm:col-span-6 text-sm font-semibold text-slate-800 flex items-center space-x-2">
+                                            <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${pIdx + 1}</span>
+                                            <span>${escapeHtml(pair.left)}</span>
+                                        </div>
+                                        <div class="sm:col-span-1 hidden sm:flex justify-center text-slate-400">
+                                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                        </div>
+                                        <div class="sm:col-span-5">
+                                            <select data-left-key="${escapeHtml(pair.left)}" onchange="handleMatchSelect('${q.id}', this.dataset.leftKey, this.value)"
+                                                class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                                <option value="">-- Select Match --</option>
+                                                ${rightOptions.map(opt => `
+                                                    <option value="${escapeHtml(opt)}" ${selectedVal === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>
+                                                `).join('')}
+                                            </select>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                const val = typeof saved.userAnswer === 'string' ? saved.userAnswer : '';
+                answerInputHtml = `
+                    <div class="mb-6">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Type Your Answer</label>
+                        <input type="text" id="numeric-input-${q.id}" value="${escapeHtml(val)}" 
+                            oninput="handleNumericInput('${q.id}', this.value)"
+                            onkeydown="if(event.key === 'Enter') checkAnswer('${q.id}')"
+                            placeholder="Type your final answer here..."
+                            class="w-full sm:max-w-xs px-4 py-3 bg-slate-50 border-2 border-slate-300 rounded-xl text-base font-semibold focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                    </div>
+                `;
+            }
+
+            let feedbackBanner = '';
+            if (saved.isCorrect === true) {
+                feedbackBanner = `
+                    <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start space-x-3">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <div class="text-sm">
+                            <p class="font-bold">Correct! Well done.</p>
+                            ${q.explanation ? `<p class="text-emerald-800 mt-1">${escapeHtml(q.explanation)}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            } else if (saved.isCorrect === false) {
+                feedbackBanner = `
+                    <div class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start space-x-3">
+                        <i data-lucide="help-circle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div class="text-sm">
+                            <p class="font-bold">Not quite right yet—give it another try!</p>
+                            <p class="text-amber-800 mt-0.5">Use the hint or scratchpad below to double-check your steps.</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">
+                        ${escapeHtml(q.standard)}
+                    </span>
+                    <button type="button" onclick="toggleHint('${q.id}')" class="inline-flex items-center space-x-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl transition">
+                        <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                        <span>${showHint ? 'Hide Hint' : 'Need a Hint?'}</span>
+                    </button>
+                </div>
+
+                ${showHint && q.hint ? `
+                    <div class="mb-5 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs sm:text-sm text-amber-950">
+                        <strong>ACAP Strategy Hint:</strong> ${escapeHtml(q.hint)}
+                    </div>
+                ` : ''}
+
+                <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed mb-6">
+                    ${escapeHtml(q.prompt)}
+                </p>
+
+                ${answerInputHtml}
+                ${feedbackBanner}
+
+                <!-- Scratchpad -->
+                <div class="mb-6">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Show Your Work / Scratchpad (Optional)</label>
+                    <textarea rows="2" oninput="handleScratchpadInput('${q.id}', this.value)" placeholder="Write out your equations, notes, or steps here..."
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">${escapeHtml(scratchpadVal)}</textarea>
+                </div>
+
+                <!-- Bottom Action Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="selectDayTab(${Math.max(0, studentState.activeDayIndex - 1)})" ${studentState.activeDayIndex === 0 ? 'disabled' : ''}
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition">
+                            ← Previous
+                        </button>
+                        <button type="button" onclick="selectDayTab(${Math.min(weekData.days.length - 1, studentState.activeDayIndex + 1)})" ${studentState.activeDayIndex === weekData.days.length - 1 ? 'disabled' : ''}
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition">
+                            Next →
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="checkAnswer('${q.id}')"
+                        class="flex items-center space-x-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-2.5 rounded-xl text-sm shadow-sm transition active:scale-[0.99]">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Check & Save Answer</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderSummaryGrid() {
+            const grid = document.getElementById('summary-status-grid');
+            if (!grid) return;
+            grid.innerHTML = weekData.days.map((day, idx) => {
+                const resp = studentState.responses[day.id];
+                let badge = `<span class="text-xs text-slate-400">Not started</span>`;
+                let border = "border-slate-700 bg-slate-800/60";
+                if (resp?.isCorrect === true) {
+                    badge = `<span class="text-xs font-bold text-emerald-400">✓ Complete</span>`;
+                    border = "border-emerald-500/40 bg-emerald-950/30";
+                } else if (resp?.isCorrect === false) {
+                    badge = `<span class="text-xs font-semibold text-amber-400">In Progress</span>`;
+                    border = "border-amber-500/40 bg-amber-950/20";
+                }
+                return `
+                    <button type="button" onclick="selectDayTab(${idx})" class="p-3 rounded-xl border ${border} text-left hover:bg-slate-700/50 transition">
+                        <div class="text-xs font-bold text-white mb-0.5">${escapeHtml(day.label)}</div>
+                        ${badge}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // --- STUDENT INTERACTION HANDLERS ---
+        let draggedItemIndex = null;
+
+        window.handleDragStart = function(event, qId, idx) {
+            draggedItemIndex = idx;
+            event.dataTransfer.effectAllowed = 'move';
+        };
+
+        window.handleDragOver = function(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+        };
+
+        window.handleDrop = function(event, qId, targetIdx) {
+            event.preventDefault();
+            if (draggedItemIndex === null || draggedItemIndex === targetIdx) return;
+            const q = weekData.days.find(d => d.id === qId);
+            const current = Array.isArray(studentState.responses[qId]?.userAnswer)
+                ? [...studentState.responses[qId].userAnswer]
+                : [...q.items];
+            const [moved] = current.splice(draggedItemIndex, 1);
+            current.splice(targetIdx, 0, moved);
+            draggedItemIndex = null;
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: current,
+                isCorrect: undefined
+            };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+            scheduleCloudSave();
+        };
+
+        window.moveDragItem = function(qId, idx, direction) {
+            const q = weekData.days.find(d => d.id === qId);
+            const current = Array.isArray(studentState.responses[qId]?.userAnswer)
+                ? [...studentState.responses[qId].userAnswer]
+                : [...q.items];
+            const newIdx = idx + direction;
+            if (newIdx < 0 || newIdx >= current.length) return;
+            const temp = current[idx];
+            current[idx] = current[newIdx];
+            current[newIdx] = temp;
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: current,
+                isCorrect: undefined
+            };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+            scheduleCloudSave();
+        };
+
+        window.resetDragOrder = function(qId) {
+            const q = weekData.days.find(d => d.id === qId);
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: [...q.items],
+                isCorrect: undefined
+            };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+            scheduleCloudSave();
+        };
+
+        window.toggleModelCell = function(qId, cellIdx) {
+            const q = weekData.days.find(d => d.id === qId);
+            const totalCells = q.totalCells || 12;
+            const prev = (studentState.responses[qId]?.userAnswer && typeof studentState.responses[qId].userAnswer === 'object')
+                ? studentState.responses[qId].userAnswer
+                : { shaded: Array(totalCells).fill(false), textValue: '' };
+            const updatedShaded = [...(prev.shaded || Array(totalCells).fill(false))];
+            updatedShaded[cellIdx] = !updatedShaded[cellIdx];
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: { shaded: updatedShaded, textValue: prev.textValue || '' },
+                isCorrect: undefined
+            };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+            scheduleCloudSave();
+        };
+
+        window.handleModelTextInput = function(qId, val) {
+            const q = weekData.days.find(d => d.id === qId);
+            const totalCells = q.totalCells || 12;
+            const prev = (studentState.responses[qId]?.userAnswer && typeof studentState.responses[qId].userAnswer === 'object')
+                ? studentState.responses[qId].userAnswer
+                : { shaded: Array(totalCells).fill(false), textValue: '' };
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: { shaded: prev.shaded, textValue: val },
+                isCorrect: undefined
+            };
+            scheduleCloudSave();
+        };
+
+        window.handleMatchSelect = function(qId, leftKey, rightVal) {
+            const prev = (studentState.responses[qId]?.userAnswer && typeof studentState.responses[qId].userAnswer === 'object')
+                ? { ...studentState.responses[qId].userAnswer }
+                : {};
+            prev[leftKey] = rightVal;
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: prev,
+                isCorrect: undefined
+            };
+            scheduleCloudSave();
+        };
+
+        window.selectMCOption = function(qId, optionIdx) {
+            const q = weekData.days.find(d => d.id === qId);
+            const chosenText = q && q.options ? q.options[optionIdx] : '';
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                selectedIndex: optionIdx,
+                displaySummary: chosenText || studentState.responses[qId]?.displaySummary,
+                isCorrect: undefined
+            };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+            scheduleCloudSave();
+        };
+
+        window.handleNumericInput = function(qId, val) {
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: val,
+                displaySummary: val,
+                isCorrect: undefined
+            };
+            scheduleCloudSave();
+        };
+
+        window.handleScratchpadInput = function(qId, val) {
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                scratchpad: val
+            };
+            scheduleCloudSave();
+        };
+
+        window.toggleHint = function(qId) {
+            const prev = studentState.responses[qId] || {};
+            studentState.responses[qId] = { ...prev, showHint: !prev.showHint };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.selectDayTab = function(idx) {
+            studentState.activeDayIndex = idx;
+            renderAll();
+        };
+
+        window.handleStudentNameChange = function(val) {
+            studentState.studentName = val.trim();
+            scheduleCloudSave();
+        };
+
+        window.checkAnswer = function(qId) {
+            const q = weekData.days.find(d => d.id === qId);
+            const resp = studentState.responses[qId] || {};
+            
+            let isCorrect = false;
+            let formattedSummary = '';
+
+            if (q.type === 'multiple-choice') {
+                if (resp.selectedIndex === undefined || resp.selectedIndex === null) {
+                    showToast("Please select an answer choice first!");
+                    return;
+                }
+                const chosenText = q.options[resp.selectedIndex];
+                isCorrect = normalizeAnswer(chosenText) === normalizeAnswer(q.correctAnswer);
+                formattedSummary = chosenText;
+            } else if (q.type === 'drag-order') {
+                const order = Array.isArray(resp.userAnswer) && resp.userAnswer.length === q.items.length
+                    ? resp.userAnswer
+                    : [...q.items];
+                isCorrect = order.every((val, i) => normalizeAnswer(val) === normalizeAnswer(q.correctAnswer[i]));
+                formattedSummary = order.join(' → ');
+            } else if (q.type === 'model-grid') {
+                const modelData = resp.userAnswer || { shaded: [], textValue: '' };
+                const shadedCount = (modelData.shaded || []).filter(Boolean).length;
+                if (!modelData.textValue || !modelData.textValue.trim()) {
+                    showToast("Please shade the model and type your value in the box!");
+                    return;
+                }
+                const textMatches = normalizeAnswer(modelData.textValue) === normalizeAnswer(q.correctAnswer);
+                const shadedMatches = q.targetShaded ? shadedCount === q.targetShaded : true;
+                isCorrect = textMatches && shadedMatches;
+                formattedSummary = `${shadedCount}/${q.totalCells || 12} shaded, Value: ${modelData.textValue}`;
+            } else if (q.type === 'matching') {
+                const matches = resp.userAnswer || {};
+                const allFilled = (q.pairs || []).every(p => matches[p.left] && matches[p.left].trim() !== '');
+                if (!allFilled) {
+                    showToast("Please select a match for every row before checking!");
+                    return;
+                }
+                isCorrect = (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
+                formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left]}`).join('; ');
+            } else {
+                if (!resp.userAnswer || !resp.userAnswer.trim()) {
+                    showToast("Please type your answer before checking!");
+                    return;
+                }
+                isCorrect = normalizeAnswer(resp.userAnswer) === normalizeAnswer(q.correctAnswer);
+                formattedSummary = resp.userAnswer;
+            }
+
+            const prevHistory = Array.isArray(resp.history) ? [...resp.history] : [];
+            prevHistory.push({
+                answer: formattedSummary,
+                isCorrect: isCorrect,
+                at: new Date().toISOString()
+            });
+
+            studentState.responses[qId] = {
+                ...resp,
+                userAnswer: q.type === 'drag-order' && !resp.userAnswer ? [...q.items] : resp.userAnswer,
+                displaySummary: formattedSummary,
+                isCorrect: isCorrect,
+                attempts: (resp.attempts || 0) + 1,
+                history: prevHistory.slice(-10)
+            };
+
+            saveLocalStudentSession();
+            scheduleCloudSave();
+            renderAll();
+
+            if (isCorrect) {
+                showToast("Great job! Correct answer.");
+            } else {
+                showToast("Answer saved! Review the hint or model and try again.");
+            }
+        };
+
+        // --- COMPLETION RECEIPT & CLIPBOARD ---
+        function generateReceiptText() {
+            const name = studentState.studentName || "Student (Name Not Entered)";
+            const score = weekData.days.filter(d => studentState.responses[d.id]?.isCorrect).length;
+            const lines = [
+                `====================================`,
+                `${weekData.weekTitle.toUpperCase()} - COMPLETION RECEIPT`,
+                `Student: ${name}`,
+                `Score: ${score} / ${weekData.days.length} Completed`,
+                `Timestamp: ${new Date().toLocaleString()}`,
+                `====================================`
+            ];
+            weekData.days.forEach((d, i) => {
+                const r = studentState.responses[d.id];
+                const status = r?.isCorrect ? "✓ Correct" : (r ? "Attempted" : "Incomplete");
+                const ans = r?.displaySummary || (typeof r?.userAnswer === 'string' ? r.userAnswer : "—");
+                lines.push(`Problem ${i + 1} (${d.standard.split('•')[0].trim()}): ${status} | Answer: ${ans}`);
+            });
+            return lines.join('\n');
+        }
+
+        window.copyCompletionReceipt = function() {
+            const text = generateReceiptText();
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Receipt copied! Paste into Google Classroom.");
+            } catch (err) {
+                showToast("Could not auto-copy—click 'View My Report' to copy.");
+            }
+            document.body.removeChild(textArea);
+        };
+
+        window.openReceiptPreview = function() {
+            document.getElementById('receipt-text-preview').textContent = generateReceiptText();
+            document.getElementById('report-modal').classList.remove('hidden');
+        };
+
+        window.closeReceiptPreview = function() {
+            document.getElementById('report-modal').classList.add('hidden');
+        };
+
+        // --- TEACHER PORTAL & ARCHIVE MANAGEMENT ---
+        const TEACHER_PIN = "9687";
+        let isTeacherAuthenticated = false;
+
+        function openTeacherPortalContent() {
+            const modal = document.getElementById('teacher-modal');
+            modal.classList.remove('hidden');
+            renderTeacherResults();
+            renderTeacherEditor();
+            renderStandardsBank();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.toggleTeacherModal = function() {
+            const modal = document.getElementById('teacher-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                if (!isTeacherAuthenticated) {
+                    const pinModal = document.getElementById('teacher-pin-modal');
+                    const pinInput = document.getElementById('teacher-pin-input');
+                    const pinErr = document.getElementById('teacher-pin-error');
+                    pinInput.value = '';
+                    pinErr.classList.add('hidden');
+                    pinModal.classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                    setTimeout(() => pinInput.focus(), 50);
+                    return;
+                }
+                openTeacherPortalContent();
+            } else {
+                modal.classList.add('hidden');
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeTeacherPinModal = function() {
+            document.getElementById('teacher-pin-modal').classList.add('hidden');
+        };
+
+        window.verifyTeacherPin = function() {
+            const pinInput = document.getElementById('teacher-pin-input');
+            const pinErr = document.getElementById('teacher-pin-error');
+            if (pinInput.value.trim() === TEACHER_PIN) {
+                isTeacherAuthenticated = true;
+                closeTeacherPinModal();
+                openTeacherPortalContent();
+                showToast("Teacher Portal unlocked.");
+            } else {
+                pinErr.classList.remove('hidden');
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        };
+
+        window.switchTeacherTab = function(tab) {
+            const resultsPane = document.getElementById('teacher-tab-results');
+            const setupPane = document.getElementById('teacher-tab-setup');
+            const btnResults = document.getElementById('tab-btn-results');
+            const btnSetup = document.getElementById('tab-btn-setup');
+            const publishBtn = document.getElementById('publish-week-btn');
+
+            if (tab === 'results') {
+                resultsPane.classList.remove('hidden');
+                setupPane.classList.add('hidden');
+                btnResults.className = "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition";
+                btnSetup.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+                publishBtn.classList.add('hidden');
+                renderTeacherResults();
+            } else {
+                resultsPane.classList.add('hidden');
+                setupPane.classList.remove('hidden');
+                btnSetup.className = "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition";
+                btnResults.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+                publishBtn.classList.remove('hidden');
+                renderStandardsBank();
+                renderTeacherEditor();
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        function updateWeekSelectors() {
+            const headerSel = document.getElementById('week-selector-dropdown');
+            const teacherSel = document.getElementById('teacher-results-week-select');
+            const weekIds = Object.keys(allWeeksMap);
+            if (!weekIds.includes(weekData.weekId)) {
+                weekIds.push(weekData.weekId);
+            }
+
+            if (headerSel) {
+                headerSel.innerHTML = weekIds.map(wId => {
+                    const w = allWeeksMap[wId] || weekData;
+                    return `<option value="${escapeHtml(wId)}" ${wId === weekData.weekId ? 'selected' : ''}>${escapeHtml(w.weekTitle || wId)}</option>`;
+                }).join('');
+            }
+            if (teacherSel) {
+                teacherSel.innerHTML = weekIds.map(wId => {
+                    const w = allWeeksMap[wId] || weekData;
+                    return `<option value="${escapeHtml(wId)}" ${wId === weekData.weekId ? 'selected' : ''}>${escapeHtml(w.weekTitle || wId)}</option>`;
+                }).join('');
+            }
+        }
+
+        window.switchSelectedWeek = function(newWeekId) {
+            if (!allWeeksMap[newWeekId]) return;
+            window._userManuallySwitchedWeek = true;
+            weekData = JSON.parse(JSON.stringify(allWeeksMap[newWeekId]));
+            studentState.activeDayIndex = 0;
+            loadLocalStudentSession();
+            loadCloudStudentSessionForCurrentWeek();
+            updateWeekSelectors();
+            renderAll();
+            renderTeacherResults();
+            renderTeacherEditor();
+            showToast(`Switched to ${weekData.weekTitle}`);
+        };
+
+        function renderStandardsBank() {
+            const pillsEl = document.getElementById('standards-bank-pills');
+            const countEl = document.getElementById('standards-bank-count');
+            if (countEl) countEl.textContent = `${cumulativeStandards.length} Standards Covered`;
+            if (!pillsEl) return;
+
+            pillsEl.innerHTML = cumulativeStandards.map((std, idx) => `
+                <span class="inline-flex items-center space-x-1.5 bg-slate-800 border border-slate-600 text-slate-200 px-3 py-1 rounded-full text-xs">
+                    <span>${escapeHtml(std)}</span>
+                    <button type="button" onclick="removeStandardFromBank(${idx})" class="text-slate-400 hover:text-rose-400 ml-1" title="Remove standard">×</button>
+                </span>
+            `).join('');
+        }
+
+        window.addStandardToBank = async function() {
+            const input = document.getElementById('new-standard-input');
+            const val = input.value.trim();
+            if (!val) return;
+            if (!cumulativeStandards.includes(val)) {
+                cumulativeStandards.push(val);
+            }
+            input.value = '';
+            renderStandardsBank();
+            showToast("Standard added to cumulative bank!");
+            if (db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
+                        cumulativeStandards
+                    }, { merge: true });
+                } catch (e) { console.warn(e); }
+            }
+        };
+
+        window.removeStandardFromBank = async function(idx) {
+            cumulativeStandards.splice(idx, 1);
+            renderStandardsBank();
+            if (db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
+                        cumulativeStandards
+                    }, { merge: true });
+                } catch (e) { console.warn(e); }
+            }
+        };
+
+        // --- ACAP DYNAMIC QUESTION GENERATOR FOR ALABAMA GRADE 5 STANDARDS ---
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function generateACAPQuestionForStandard(stdString, slotIndex) {
+            const codeMatch = stdString.match(/(\d+\.\d+)/);
+            const code = codeMatch ? codeMatch[1] : "";
+            const preferredTypes = ["drag-order", "numeric", "model-grid", "matching", "multiple-choice"];
+            const slotType = preferredTypes[slotIndex % preferredTypes.length];
+
+            // AL.5.3: Powers of 10 & Decimal Place Value Patterns
+            if (code === "5.3") {
+                const base = (randInt(12, 89) / 10).toFixed(1);
+                const p1 = (Number(base) * 100).toFixed(0);
+                const p2 = (Number(base) / 100).toFixed(3);
+                const p3 = (Number(base) * 1000).toFixed(0);
+                if (slotType === "matching") {
+                    const pairs = [
+                        { left: `${base} × 10²`, right: `${p1}` },
+                        { left: `${base} ÷ 10²`, right: `${p2}` },
+                        { left: `${base} × 10³`, right: `${p3}` }
+                    ];
+                    return {
+                        standard: stdString,
+                        type: "matching",
+                        prompt: "Match each expression involving powers of 10 on the left with its equivalent value on the right.",
+                        pairs,
+                        correctAnswer: Object.fromEntries(pairs.map(p => [p.left, p.right])),
+                        hint: "Multiplying by 10ⁿ shifts digits to the left n places; dividing by 10ⁿ shifts digits to the right n places.",
+                        explanation: `${base} × 100 = ${p1}; ${base} ÷ 100 = ${p2}; and ${base} × 1,000 = ${p3}.`
+                    };
+                }
+                return {
+                    standard: stdString,
+                    type: "multiple-choice",
+                    prompt: `Which expression has a value equal to ${p1}?`,
+                    options: [
+                        `${base} × 10²`,
+                        `${base} × 10¹`,
+                        `${base} ÷ 10²`,
+                        `${base} × 10³`
+                    ],
+                    correctAnswer: `${base} × 10²`,
+                    hint: "Count how many places the decimal point shifts when multiplying by powers of 10.",
+                    explanation: `Multiplying ${base} by 10² (100) shifts the digits 2 places to the left to make ${p1}.`
+                };
+            }
+
+            // AL.5.4: Read, Write, and Compare Decimals to Thousandths
+            if (code === "5.4") {
+                const whole = randInt(2, 9);
+                const dA = randInt(1, 4);
+                const dB = randInt(6, 9);
+                const v1 = `${whole}.0${dA}${dB} L`;
+                const v2 = `${whole}.0${dB}${dA} L`;
+                const v3 = `${whole}.${dA}0${dB} L`;
+                const v4 = `${whole}.${dA}${dB} L`;
+                const sorted = [v1, v2, v3, v4];
+                if (slotType === "drag-order" || slotType === "matching") {
+                    return {
+                        standard: stdString,
+                        type: "drag-order",
+                        prompt: "A science class measured four liquid samples in liters. Drag and drop the measurements into order from LEAST to GREATEST.",
+                        items: shuffleArray(sorted),
+                        correctAnswer: sorted,
+                        hint: "Compare digits from left to right starting with the ones place, then tenths, hundredths, and thousandths.",
+                        explanation: `From least to greatest: ${sorted.join(" < ")}.`
+                    };
+                }
+                return {
+                    standard: stdString,
+                    type: "multiple-choice",
+                    prompt: `Which inequality correctly compares two of the decimal measurements below?`,
+                    options: [
+                        `${v2} > ${v1}`,
+                        `${v1} > ${v3}`,
+                        `${v3} > ${v4}`,
+                        `${v2} = ${v3}`
+                    ],
+                    correctAnswer: `${v2} > ${v1}`,
+                    hint: "Line up the decimal points and compare the tenths and hundredths places.",
+                    explanation: `In the hundredths place, ${dB} is greater than ${dA}, so ${v2} > ${v1}.`
+                };
+            }
+
+            // AL.5.5: Round Decimals to Any Place
+            if (code === "5.5") {
+                const whole = randInt(12, 48);
+                const t = randInt(1, 7);
+                const h = randInt(1, 4);
+                const th = randInt(6, 9);
+                const num = `${whole}.${t}${h}${th}`;
+                const roundTenth = `${whole}.${t}`;
+                const roundHund = `${whole}.${t}${h + 1}`;
+                const correct = `Nearest tenth: ${roundTenth}; Nearest hundredth: ${roundHund}`;
+                return {
+                    standard: stdString,
+                    type: "multiple-choice",
+                    prompt: `A swimmer finished a race in ${num} seconds. Which statement shows this time rounded to the nearest tenth AND to the nearest hundredth?`,
+                    options: [
+                        correct,
+                        `Nearest tenth: ${whole}.${t + 1}; Nearest hundredth: ${whole}.${t}${h}`,
+                        `Nearest tenth: ${roundTenth}; Nearest hundredth: ${whole}.${t}${h}`,
+                        `Nearest tenth: ${whole}.0; Nearest hundredth: ${roundHund}`
+                    ],
+                    correctAnswer: correct,
+                    hint: `Look at the hundredths digit (${h}) to round to the nearest tenth, and the thousandths digit (${th}) to round to the nearest hundredth.`,
+                    explanation: `Because ${h} < 5, ${num} rounds to ${roundTenth} (tenths). Because ${th} ≥ 5, it rounds to ${roundHund} (hundredths).`
+                };
+            }
+
+            // AL.5.6: Multi-Digit Whole Number Multiplication
+            if (code === "5.6") {
+                const crates = randInt(24, 46);
+                const perCrate = randInt(125, 245);
+                const extra = randInt(35, 95);
+                const ans = crates * perCrate + extra;
+                return {
+                    standard: stdString,
+                    type: "numeric",
+                    prompt: `A warehouse packed ${crates} boxes with ${perCrate} notebooks in each box, plus ${extra} loose notebooks on a shelf. How many notebooks are there in all? Enter your answer as a whole number.`,
+                    correctAnswer: String(ans),
+                    hint: `Multiply ${crates} × ${perCrate} first, then add the ${extra} extra notebooks.`,
+                    explanation: `${crates} × ${perCrate} = ${crates * perCrate}. Adding ${extra} gives ${ans} notebooks.`
+                };
+            }
+
+            // AL.5.7: Multi-Digit Whole Number Division
+            if (code === "5.7") {
+                const divisor = randInt(14, 28);
+                const quotient = randInt(22, 45);
+                const dividend = divisor * quotient;
+                return {
+                    standard: stdString,
+                    type: "numeric",
+                    prompt: `An auditorium has ${dividend} seats arranged equally into ${divisor} rows. How many seats are in each row? Enter your answer as a whole number.`,
+                    correctAnswer: String(quotient),
+                    hint: `Divide the total seats (${dividend}) by the number of rows (${divisor}).`,
+                    explanation: `${dividend} ÷ ${divisor} = ${quotient} seats per row.`
+                };
+            }
+
+            // AL.5.8: Decimals Operations (Hundredths)
+            if (code === "5.8") {
+                const a = randInt(2, 5);
+                const b = randInt(2, 4);
+                const sumTenths = a + b;
+                const decSum = (sumTenths / 10).toFixed(1);
+                if (slotType === "model-grid") {
+                    return {
+                        standard: stdString,
+                        type: "model-grid",
+                        prompt: `Use the 10-part decimal bar model below to represent 0.${a} + 0.${b}. Click the tenths bars to shade the total sum, then type the decimal value in the box.`,
+                        totalCells: 10,
+                        targetShaded: sumTenths,
+                        denominatorLabel: "(Decimal Sum)",
+                        correctAnswer: decSum,
+                        hint: `Shade ${a} tenths for 0.${a} and ${b} more tenths for 0.${b}, then write the total as a decimal.`,
+                        explanation: `${a} tenths + ${b} tenths = ${sumTenths} tenths, or ${decSum}.`
+                    };
+                }
+                const costA = (randInt(4, 9) + 0.75).toFixed(2);
+                const costB = (randInt(2, 6) + 0.50).toFixed(2);
+                const total = (Number(costA) + Number(costB)).toFixed(2);
+                return {
+                    standard: stdString,
+                    type: "numeric",
+                    prompt: `Maya bought a book for $${costA} and a bookmark for $${costB}. How much did she spend in total? (Do not include the $ sign.)`,
+                    correctAnswer: total,
+                    hint: "Line up the decimal points before adding dollars and cents.",
+                    explanation: `$${costA} + $${costB} = $${total}.`
+                };
+            }
+
+            // AL.5.9 / 5.10 / 5.11: Fractions Addition & Subtraction
+            if (code === "5.9" || code === "5.10" || code === "5.11") {
+                const n1 = randInt(1, 3);
+                const n2 = randInt(1, 2);
+                const numSum = n1 * 3 + n2 * 4;
+                if (numSum < 12) {
+                    return {
+                        standard: stdString,
+                        type: "model-grid",
+                        prompt: `Use the 12-part fraction bar model below to represent ${n1}/4 + ${n2}/3. Shade the equivalent twelfths to show the sum, then enter the missing numerator.`,
+                        totalCells: 12,
+                        targetShaded: numSum,
+                        denominatorLabel: "/ 12",
+                        correctAnswer: String(numSum),
+                        hint: `Convert both fractions to twelfths: ${n1}/4 = ${n1 * 3}/12 and ${n2}/3 = ${n2 * 4}/12.`,
+                        explanation: `${n1 * 3}/12 + ${n2 * 4}/12 = ${numSum}/12.`
+                    };
+                }
+            }
+
+            // AL.5.18 / AL.5.19: Volume of Right Rectangular Prisms
+            if (code === "5.18" || code === "5.19") {
+                const baseArea = randInt(24, 56);
+                const height = randInt(8, 16);
+                const subtractVol = randInt(60, 140);
+                const ans = baseArea * height - subtractVol;
+                return {
+                    standard: stdString,
+                    type: "numeric",
+                    prompt: `A storage bin shaped like a right rectangular prism has a base area of ${baseArea} square inches and a height of ${height} inches. A smaller container inside takes up ${subtractVol} cubic inches. How many cubic inches of empty space remain?`,
+                    correctAnswer: String(ans),
+                    hint: `First find total volume using V = B × h (${baseArea} × ${height}), then subtract ${subtractVol}.`,
+                    explanation: `Total volume = ${baseArea} × ${height} = ${baseArea * height} cubic inches. ${baseArea * height} − ${subtractVol} = ${ans} cubic inches.`
+                };
+            }
+
+            // General ACAP Fallback Generator for any newly added custom standard (e.g., 5.12–5.23)
+            const f1 = randInt(12, 35);
+            const f2 = randInt(11, 29);
+            const f3 = randInt(15, 65);
+            const result = f1 * f2 + f3;
+            return {
+                standard: stdString,
+                type: "numeric",
+                prompt: `ACAP Spiral Practice (${stdString}): Solve the multi-step problem: (${f1} × ${f2}) + ${f3}. Enter your final answer below.`,
+                correctAnswer: String(result),
+                hint: `Multiply ${f1} × ${f2} first, then add ${f3}.`,
+                explanation: `${f1} × ${f2} = ${f1 * f2}, and ${f1 * f2} + ${f3} = ${result}.`
+            };
+        }
+
+        window.prepareNextWeekTemplate = function() {
+            const match = weekData.weekId.match(/(\d+)/);
+            const nextNum = match ? parseInt(match[1], 10) + 1 : Object.keys(allWeeksMap).length + 15;
+            const nextWeekId = `week-${nextNum}`;
+            const nextWeekTitle = `Week ${nextNum} Spiral Review`;
+
+            // Prioritize newly added standards at the end of cumulativeStandards + spiral mix of earlier ones
+            const newestFirst = [...cumulativeStandards].reverse();
+            const selectedStandards = [];
+            for (let i = 0; i < 5; i++) {
+                selectedStandards.push(newestFirst[i % newestFirst.length]);
+            }
+
+            const newDays = selectedStandards.map((chosenStd, idx) => {
+                const generated = generateACAPQuestionForStandard(chosenStd, idx);
+                return {
+                    id: `q${idx + 1}`,
+                    label: `Problem ${idx + 1}`,
+                    ...generated
+                };
+            });
+
+            weekData = {
+                weekId: nextWeekId,
+                weekTitle: nextWeekTitle,
+                subject: weekData.subject,
+                days: newDays
+            };
+            renderTeacherEditor();
+            if (window.lucide) lucide.createIcons();
+            showToast(`Auto-generated 5 new ACAP questions for ${nextWeekTitle}! Review & click Publish.`);
+        };
+
+        function renderTeacherEditor() {
+            const titleInput = document.getElementById('edit-week-title');
+            const subInput = document.getElementById('edit-subject');
+            const idInput = document.getElementById('edit-week-id');
+            const editorContainer = document.getElementById('teacher-questions-editor');
+            if (!titleInput || !editorContainer) return;
+
+            titleInput.value = weekData.weekTitle;
+            subInput.value = weekData.subject;
+            idInput.value = weekData.weekId;
+
+            editorContainer.innerHTML = weekData.days.map((q, idx) => `
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="font-display font-bold text-sm text-slate-900">${escapeHtml(q.label)}</span>
+                        <span class="text-xs font-mono text-slate-400">${escapeHtml(q.id)}</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Alabama Standard</label>
+                            <input type="text" id="edit-std-${idx}" value="${escapeHtml(q.standard)}" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Response Tool Type</label>
+                            <select id="edit-type-${idx}" onchange="toggleEditorType(${idx}, this.value)" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
+                                <option value="multiple-choice" ${q.type === 'multiple-choice' ? 'selected' : ''}>Multiple Choice</option>
+                                <option value="numeric" ${q.type === 'numeric' ? 'selected' : ''}>Typing in Answer (Numeric / Text)</option>
+                                <option value="drag-order" ${q.type === 'drag-order' ? 'selected' : ''}>Drag & Drop Ordering</option>
+                                <option value="model-grid" ${q.type === 'model-grid' ? 'selected' : ''}>Completing Fraction/Area Model</option>
+                                <option value="matching" ${q.type === 'matching' ? 'selected' : ''}>Matching Pairs</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Question Prompt</label>
+                        <textarea id="edit-prompt-${idx}" rows="2" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm">${escapeHtml(q.prompt)}</textarea>
+                    </div>
+
+                    <div id="edit-mc-box-${idx}" class="${q.type === 'multiple-choice' ? '' : 'hidden'} space-y-2 mb-3">
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase">Answer Choices (A–D)</label>
+                        ${[0, 1, 2, 3].map(optIdx => `
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-bold text-slate-400 w-4">${['A','B','C','D'][optIdx]}</span>
+                                <input type="text" id="edit-opt-${idx}-${optIdx}" value="${escapeHtml((q.options && q.options[optIdx]) || '')}" class="flex-grow px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div id="edit-drag-box-${idx}" class="${q.type === 'drag-order' ? '' : 'hidden'} space-y-2 mb-3">
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase">Tiles in Correct Order (Top to Bottom, comma-separated)</label>
+                        <input type="text" id="edit-drag-items-${idx}" value="${escapeHtml(Array.isArray(q.correctAnswer) ? q.correctAnswer.join(', ') : '')}" placeholder="e.g., 4.058 g, 4.085 g, 4.805 g, 4.85 g" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                    </div>
+
+                    <div id="edit-model-box-${idx}" class="${q.type === 'model-grid' ? '' : 'hidden'} grid grid-cols-3 gap-2 mb-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Total Grid Cells</label>
+                            <input type="number" id="edit-model-total-${idx}" value="${q.totalCells || 12}" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Target Shaded Cells</label>
+                            <input type="number" id="edit-model-shaded-${idx}" value="${q.targetShaded || 11}" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Unit / Denominator Label</label>
+                            <input type="text" id="edit-model-denom-${idx}" value="${escapeHtml(q.denominatorLabel || '/ 12')}" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                        </div>
+                    </div>
+
+                    <div id="edit-match-box-${idx}" class="${q.type === 'matching' ? '' : 'hidden'} space-y-2 mb-3">
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase">Matching Pairs (Left Item | Right Match)</label>
+                        ${[0, 1, 2].map(pIdx => `
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="edit-match-left-${idx}-${pIdx}" value="${escapeHtml((q.pairs && q.pairs[pIdx] && q.pairs[pIdx].left) || '')}" placeholder="Left prompt ${pIdx + 1}" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                                <input type="text" id="edit-match-right-${idx}-${pIdx}" value="${escapeHtml((q.pairs && q.pairs[pIdx] && q.pairs[pIdx].right) || '')}" placeholder="Right match ${pIdx + 1}" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div id="edit-correct-box-${idx}" class="${(q.type === 'drag-order' || q.type === 'matching') ? 'hidden' : ''} grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-emerald-700 uppercase mb-1">Correct Answer (Exact match to choice or typed value)</label>
+                            <input type="text" id="edit-correct-${idx}" value="${escapeHtml(typeof q.correctAnswer === 'string' ? q.correctAnswer : '')}" class="w-full px-3 py-1.5 bg-emerald-50/50 border border-emerald-300 rounded-lg text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Student Hint</label>
+                            <input type="text" id="edit-hint-${idx}" value="${escapeHtml(q.hint || '')}" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.toggleEditorType = function(idx, typeVal) {
+            document.getElementById(`edit-mc-box-${idx}`).classList.toggle('hidden', typeVal !== 'multiple-choice');
+            document.getElementById(`edit-drag-box-${idx}`).classList.toggle('hidden', typeVal !== 'drag-order');
+            document.getElementById(`edit-model-box-${idx}`).classList.toggle('hidden', typeVal !== 'model-grid');
+            document.getElementById(`edit-match-box-${idx}`).classList.toggle('hidden', typeVal !== 'matching');
+            document.getElementById(`edit-correct-box-${idx}`).classList.toggle('hidden', typeVal === 'drag-order' || typeVal === 'matching');
+        };
+
+        window.saveAndPublishWeek = async function() {
+            const newTitle = document.getElementById('edit-week-title').value.trim() || "Weekly Spiral Review";
+            const newSubject = document.getElementById('edit-subject').value.trim() || "AL Math Standards • ACAP Spiral Review";
+            const newWeekId = document.getElementById('edit-week-id').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-') || weekData.weekId;
+            
+            const updatedDays = weekData.days.map((day, idx) => {
+                const type = document.getElementById(`edit-type-${idx}`).value;
+                const standard = document.getElementById(`edit-std-${idx}`).value.trim();
+                const prompt = document.getElementById(`edit-prompt-${idx}`).value.trim();
+                const hintEl = document.getElementById(`edit-hint-${idx}`);
+                const hint = hintEl ? hintEl.value.trim() : (day.hint || '');
+
+                if (type === 'multiple-choice') {
+                    const options = [0, 1, 2, 3].map(oIdx => document.getElementById(`edit-opt-${idx}-${oIdx}`).value.trim());
+                    const correctAnswer = document.getElementById(`edit-correct-${idx}`).value.trim();
+                    return { ...day, type, standard, prompt, options, correctAnswer, hint };
+                } else if (type === 'drag-order') {
+                    const rawItems = document.getElementById(`edit-drag-items-${idx}`).value.split(',').map(s => s.trim()).filter(Boolean);
+                    const shuffled = [...rawItems].reverse();
+                    return { ...day, type, standard, prompt, items: shuffled, correctAnswer: rawItems, hint };
+                } else if (type === 'model-grid') {
+                    const totalCells = parseInt(document.getElementById(`edit-model-total-${idx}`).value, 10) || 12;
+                    const targetShaded = parseInt(document.getElementById(`edit-model-shaded-${idx}`).value, 10) || 1;
+                    const denominatorLabel = document.getElementById(`edit-model-denom-${idx}`).value.trim();
+                    const correctAnswer = document.getElementById(`edit-correct-${idx}`).value.trim();
+                    return { ...day, type, standard, prompt, totalCells, targetShaded, denominatorLabel, correctAnswer, hint };
+                } else if (type === 'matching') {
+                    const pairs = [0, 1, 2].map(pIdx => ({
+                        left: document.getElementById(`edit-match-left-${idx}-${pIdx}`).value.trim(),
+                        right: document.getElementById(`edit-match-right-${idx}-${pIdx}`).value.trim()
+                    })).filter(p => p.left && p.right);
+                    return { ...day, type, standard, prompt, pairs, correctAnswer: Object.fromEntries(pairs.map(p => [p.left, p.right])), hint };
+                } else {
+                    const correctAnswer = document.getElementById(`edit-correct-${idx}`).value.trim();
+                    return { ...day, type, standard, prompt, correctAnswer, hint };
+                }
+            });
+
+            weekData = {
+                weekId: newWeekId,
+                weekTitle: newTitle,
+                subject: newSubject,
+                days: updatedDays
+            };
+            allWeeksMap[newWeekId] = JSON.parse(JSON.stringify(weekData));
+            activePublishedWeekId = newWeekId;
+            window._userManuallySwitchedWeek = false;
+
+            updateWeekSelectors();
+            loadLocalStudentSession();
+            renderAll();
+
+            if (db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
+                        activeWeekId: newWeekId,
+                        weeksMap: allWeeksMap,
+                        cumulativeStandards
+                    }, { merge: true });
+                    showToast(`Published "${newTitle}" to all students!`);
+                } catch (err) {
+                    console.error("Publish error:", err);
+                    showToast("Updated locally (cloud sync unavailable).");
+                }
+            } else {
+                showToast(`Saved "${newTitle}"!`);
+            }
+        };
+
+        // --- TEACHER GRADEBOOK RESULTS ---
+        function renderTeacherResults() {
+            const tbody = document.getElementById('student-results-tbody');
+            const countBadge = document.getElementById('student-submission-count');
+            const analyticsGrid = document.getElementById('question-analytics-grid');
+            if (!tbody) return;
+
+            const filtered = allSubmissions.filter(s => s.weekId === weekData.weekId);
+            if (countBadge) countBadge.textContent = filtered.length;
+
+            // Render Q1–Q5 % Right / % Wrong Analytics for Tier 2 Intervention
+            if (analyticsGrid) {
+                analyticsGrid.innerHTML = weekData.days.map((d) => {
+                    const attemptedSubs = filtered.filter(s => {
+                        const r = (s.responses || {})[d.id];
+                        return r && (r.isCorrect === true || r.isCorrect === false);
+                    });
+                    const totalAttempted = attemptedSubs.length;
+                    const rightCount = attemptedSubs.filter(s => s.responses[d.id].isCorrect === true).length;
+                    const wrongCount = totalAttempted - rightCount;
+                    const pctRight = totalAttempted > 0 ? Math.round((rightCount / totalAttempted) * 100) : 0;
+                    const pctWrong = totalAttempted > 0 ? 100 - pctRight : 0;
+
+                    let cardTone = "border-slate-200 bg-white";
+                    let barColor = "bg-slate-300";
+                    let textTone = "text-slate-600";
+                    if (totalAttempted > 0) {
+                        if (pctRight >= 75) {
+                            cardTone = "border-emerald-200 bg-emerald-50/40";
+                            barColor = "bg-emerald-500";
+                            textTone = "text-emerald-700";
+                        } else if (pctRight >= 50) {
+                            cardTone = "border-amber-200 bg-amber-50/40";
+                            barColor = "bg-amber-500";
+                            textTone = "text-amber-700";
+                        } else {
+                            cardTone = "border-rose-200 bg-rose-50/50";
+                            barColor = "bg-rose-500";
+                            textTone = "text-rose-700";
+                        }
+                    }
+
+                    return `
+                        <div class="rounded-xl border p-3.5 ${cardTone} space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-xs text-slate-900">${escapeHtml(d.label)}</span>
+                                <span class="text-[10px] font-bold text-slate-500">${escapeHtml(d.standard.split('•')[0].trim())}</span>
+                            </div>
+                            ${totalAttempted === 0 ? `
+                                <p class="text-[11px] text-slate-400 italic py-1">No attempts yet</p>
+                            ` : `
+                                <div class="flex items-baseline justify-between">
+                                    <span class="font-display font-bold text-lg ${textTone}">${pctRight}% <span class="text-[10px] font-semibold uppercase">Right</span></span>
+                                    <span class="text-xs font-bold text-rose-600">${pctWrong}% <span class="text-[10px] font-semibold uppercase">Wrong</span></span>
+                                </div>
+                                <div class="w-full h-2 bg-rose-200 rounded-full overflow-hidden flex">
+                                    <div class="h-full ${barColor}" style="width: ${pctRight}%"></div>
+                                </div>
+                                <div class="text-[11px] text-slate-600 font-medium flex justify-between">
+                                    <span>${rightCount} right</span>
+                                    <span>${wrongCount} missed</span>
+                                </div>
+                            `}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-10 px-4 text-center text-slate-400 text-sm">
+                            No student responses recorded yet for <strong>${escapeHtml(weekData.weekTitle)}</strong>.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(sub => {
+                const resps = sub.responses || {};
+                const qCells = weekData.days.map(d => {
+                    const r = resps[d.id];
+                    if (r?.isCorrect === true) return `<td class="py-3 px-2 text-center"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">✓</span></td>`;
+                    if (r?.isCorrect === false) return `<td class="py-3 px-2 text-center"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-bold text-xs">!</span></td>`;
+                    return `<td class="py-3 px-2 text-center text-slate-300">—</td>`;
+                }).join('');
+
+                const score = weekData.days.reduce((acc, d) => acc + (resps[d.id]?.isCorrect ? 1 : 0), 0);
+                return `
+                    <tr onclick="openStudentDetail('${escapeHtml(sub.id)}')" class="hover:bg-brand-50/50 cursor-pointer transition">
+                        <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(sub.studentName || 'Unnamed Student')}</td>
+                        ${qCells}
+                        <td class="py-3 px-4 text-center font-bold text-slate-800">${score}/${weekData.days.length}</td>
+                        <td class="py-3 px-4 text-right">
+                            <span class="text-xs font-semibold text-brand-600 hover:underline">Inspect →</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.openStudentDetail = function(subId) {
+            const sub = allSubmissions.find(s => s.id === subId);
+            if (!sub) return;
+            selectedDetailStudentId = subId;
+            const panel = document.getElementById('student-detail-panel');
+            document.getElementById('detail-student-name').textContent = sub.studentName || 'Unnamed Student';
+            document.getElementById('detail-student-meta').textContent = `Last saved: ${sub.updatedAt ? new Date(sub.updatedAt).toLocaleString() : 'N/A'}`;
+
+            const listEl = document.getElementById('detail-questions-list');
+            listEl.innerHTML = weekData.days.map(d => {
+                const r = (sub.responses || {})[d.id];
+                const ansText = r?.displaySummary || (typeof r?.userAnswer === 'string' ? r.userAnswer : 'No answer submitted');
+                const scratch = r?.scratchpad ? `<p class="text-[11px] text-slate-500 mt-1 italic">Scratchpad: "${escapeHtml(r.scratchpad)}"</p>` : '';
+                const wrongTries = Array.isArray(r?.history) ? r.history.filter(h => h.isCorrect === false) : [];
+                const historyHtml = wrongTries.length > 0
+                    ? `<div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-rose-600">Missed Attempts (${wrongTries.length}):</span>
+                        ${wrongTries.map(h => `<div class="text-[11px] text-rose-700 bg-rose-50 px-2 py-1 rounded-md break-words">✗ ${escapeHtml(h.answer)}</div>`).join('')}
+                       </div>`
+                    : '';
+                const badge = r?.isCorrect
+                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Correct${r.attempts > 1 ? ` (${r.attempts} tries)` : ''}</span>`
+                    : (r ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Missed (${r.attempts || 1} tries)</span>` : `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-600">Not Started</span>`);
+
+                return `
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-bold text-xs text-slate-800">${escapeHtml(d.label)} • ${escapeHtml(d.standard.split('•')[0].trim())}</span>
+                            ${badge}
+                        </div>
+                        <p class="text-xs text-slate-700 font-medium break-words">Latest: ${escapeHtml(ansText)}</p>
+                        ${scratch}
+                        ${historyHtml}
+                    </div>
+                `;
+            }).join('');
+
+            panel.classList.remove('hidden');
+        };
+
+        window.closeStudentDetail = function() {
+            selectedDetailStudentId = null;
+            document.getElementById('student-detail-panel').classList.add('hidden');
+        };
+
+        window.exportClassCSV = function() {
+            const filtered = allSubmissions.filter(s => s.weekId === weekData.weekId);
+            if (filtered.length === 0) {
+                showToast("No student submissions to export for this week yet.");
+                return;
+            }
+            const headers = ["Student Name", "Week", "Q1", "Q2", "Q3", "Q4", "Q5", "Total Score", "Last Updated"];
+            const rows = filtered.map(sub => {
+                const resps = sub.responses || {};
+                const qVals = weekData.days.map(d => resps[d.id]?.isCorrect ? "1" : "0");
+                const total = qVals.reduce((a, b) => a + Number(b), 0);
+                return [
+                    `"${(sub.studentName || 'Unnamed').replace(/"/g, '""')}"`,
+                    `"${weekData.weekTitle}"`,
+                    ...qVals,
+                    `${total}/${weekData.days.length}`,
+                    `"${sub.updatedAt || ''}"`
+                ].join(',');
+            });
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${weekData.weekId}_gradebook.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Gradebook CSV downloaded!");
+        };
+
+        window.resetMyOwnProgress = function() {
+            studentState.responses = {};
+            localStorage.removeItem(`spiral_session_${weekData.weekId}`);
+            scheduleCloudSave();
+            renderAll();
+            showToast("Your current test session was cleared.");
+        };
+
+        // --- BOOTSTRAP ---
+        loadLocalStudentSession();
+        updateWeekSelectors();
+        renderAll();
+        initFirebase();
+    </script>
+</body>
+</html>
