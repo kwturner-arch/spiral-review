@@ -526,6 +526,85 @@
         let allWeeksMap = {};
         let activePublishedWeekId = "week-14";
         let selectedDetailStudentId = null;
+        let firestoreListenersStarted = false;
+        async function flushCloudSaveNow() {
+            saveLocalStudentSession();
+            if (saveTimeout) {
+                clearTimeout(saveTimeout);
+                saveTimeout = null;
+            }
+            if (!db || !currentUser) return false;
+            updateSyncBadge("Saving...", "text-amber-600");
+            try {
+                const docId = getSessionKey();
+                const score = weekData.days.reduce((acc, d) => acc + (studentState.responses[d.id]?.isCorrect ? 1 : 0), 0);
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions', docId), {
+                    weekId: weekData.weekId,
+                    studentUid: currentUser.uid,
+                    studentEmail: currentUser.email || "",
+                    studentName: studentState.studentName || currentUser.displayName || "Anonymous Student",
+                    responses: studentState.responses,
+                    score: score,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+                updateSyncBadge("Saved to Cloud", "text-emerald-600");
+                return true;
+            } catch (err) {
+                console.error("Cloud save error:", err);
+                updateSyncBadge("Saved Locally", "text-amber-600");
+                return false;
+            }
+        }
+
+        function scheduleCloudSave() {
+            saveLocalStudentSession();
+            if (!db || !currentUser) return;
+            updateSyncBadge("Saving...", "text-amber-600");
+            if (saveTimeout) clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                flushCloudSaveNow();
+            }, 600);
+        }
+
+        function startFirestoreListeners() {
+            if (!db || firestoreListenersStarted) return;
+            firestoreListenersStarted = true;
+
+            // Listen to config / archive metadata
+            const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta');
+            onSnapshot(metaRef, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (Array.isArray(data.cumulativeStandards) && data.cumulativeStandards.length > 0) {
+                        cumulativeStandards = data.cumulativeStandards;
+                        try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
+                        renderStandardsBank();
+                    }
+                    if (data.weeksMap && typeof data.weeksMap === 'object') {
+                        allWeeksMap = { ...allWeeksMap, ...data.weeksMap };
+                    }
+                    if (data.activeWeekId && allWeeksMap[data.activeWeekId] && !window._userManuallySwitchedWeek) {
+                        activePublishedWeekId = data.activeWeekId;
+                        weekData = JSON.parse(JSON.stringify(allWeeksMap[activePublishedWeekId]));
+                        loadLocalStudentSession();
+                    }
+                    updateWeekSelectors();
+                    renderAll();
+                }
+            }, (err) => console.warn("Config snapshot warning:", err));
+
+            // Listen to all student submissions
+            const subsCol = collection(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions');
+            onSnapshot(subsCol, (snapshot) => {
+                allSubmissions = [];
+                snapshot.forEach((docSnap) => {
+                    allSubmissions.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                renderTeacherResults();
+            }, (err) => console.warn("Submissions snapshot warning:", err));
+        }
+
+        // --- CUMULATIVE STANDARDS BANK ---
         let cumulativeStandards = (() => {
             try {
                 const saved = localStorage.getItem('spiral_cumulative_standards');
@@ -729,32 +808,6 @@
             }
         }
 
-        function scheduleCloudSave() {
-            saveLocalStudentSession();
-            if (!db || !currentUser) return;
-            updateSyncBadge("Saving...", "text-amber-600");
-            if (saveTimeout) clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(async () => {
-                try {
-                    const docId = getSessionKey();
-                    const score = weekData.days.reduce((acc, d) => acc + (studentState.responses[d.id]?.isCorrect ? 1 : 0), 0);
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions', docId), {
-                        weekId: weekData.weekId,
-                        studentUid: currentUser.uid,
-                        studentEmail: currentUser.email || "",
-                        studentName: studentState.studentName || currentUser.displayName || "Anonymous Student",
-                        responses: studentState.responses,
-                        score: score,
-                        updatedAt: new Date().toISOString()
-                    }, { merge: true });
-                    updateSyncBadge("Saved to Cloud", "text-emerald-600");
-                } catch (err) {
-                    console.error("Cloud save error:", err);
-                    updateSyncBadge("Saved Locally", "text-amber-600");
-                }
-            }, 600);
-        }
-
         async function loadCloudStudentSessionForCurrentWeek() {
             if (!db || !currentUser || currentUser.isAnonymous) return;
             try {
@@ -868,6 +921,7 @@
                 onAuthStateChanged(auth, async (user) => {
                     currentUser = user;
                     updateGoogleAuthUI(user);
+                    startFirestoreListeners();
                     if (!user) {
                         updateSyncBadge("Ready — Sign In", "text-emerald-600");
                         return;
@@ -877,39 +931,6 @@
                     updateSyncBadge(user.isAnonymous ? "Live Sync Active" : "Google Cloud Sync", "text-emerald-600");
 
                     await loadCloudStudentSessionForCurrentWeek();
-
-                    // Listen to config / archive metadata
-                    const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta');
-                    onSnapshot(metaRef, (snap) => {
-                        if (snap.exists()) {
-                            const data = snap.data();
-                            if (Array.isArray(data.cumulativeStandards) && data.cumulativeStandards.length > 0) {
-                                cumulativeStandards = data.cumulativeStandards;
-                                try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
-                                renderStandardsBank();
-                            }
-                            if (data.weeksMap && typeof data.weeksMap === 'object') {
-                                allWeeksMap = { ...allWeeksMap, ...data.weeksMap };
-                            }
-                            if (data.activeWeekId && allWeeksMap[data.activeWeekId] && !window._userManuallySwitchedWeek) {
-                                activePublishedWeekId = data.activeWeekId;
-                                weekData = JSON.parse(JSON.stringify(allWeeksMap[activePublishedWeekId]));
-                                loadLocalStudentSession();
-                            }
-                            updateWeekSelectors();
-                            renderAll();
-                        }
-                    }, (err) => console.warn("Config snapshot warning:", err));
-
-                    // Listen to all student submissions
-                    const subsCol = collection(db, 'artifacts', appId, 'public', 'data', 'spiral_submissions');
-                    onSnapshot(subsCol, (snapshot) => {
-                        allSubmissions = [];
-                        snapshot.forEach((docSnap) => {
-                            allSubmissions.push({ id: docSnap.id, ...docSnap.data() });
-                        });
-                        renderTeacherResults();
-                    }, (err) => console.warn("Submissions snapshot warning:", err));
                 });
             } catch (err) {
                 console.error("Firebase init error:", err);
@@ -1577,20 +1598,20 @@
             studentState.activeDayIndex = idx;
             renderAll();
         };
-
-        window.finishAndSubmitWeek = function() {
+        window.finishAndSubmitWeek = async function() {
             const currentQ = weekData.days[studentState.activeDayIndex];
             if (currentQ) {
                 autoSaveAndGradeIfAnswered(currentQ.id);
             }
             renderAll();
-            scheduleCloudSave();
+            showToast("Saving your final answers...");
+            await flushCloudSaveNow();
             showToast("All done! Your answers are saved. Signing you out in a moment...");
             const summaryCard = document.getElementById('summary-card');
             if (summaryCard) {
                 summaryCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
-            // Wait briefly so the final cloud save completes, then sign out for the next student
+            // Wait briefly so the student sees the confirmation, then sign out for the next student
             setTimeout(async () => {
                 await signOutStudentGoogle();
             }, 2500);
@@ -2464,4 +2485,3 @@
     </script>
 </body>
 </html>
-
