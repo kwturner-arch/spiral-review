@@ -663,6 +663,22 @@
             badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-current"></span><span>${escapeHtml(text)}</span>`;
         }
 
+        function updateWeekSelectors() {
+            const headerSelect = document.getElementById('week-selector-dropdown');
+            const teacherSelect = document.getElementById('teacher-results-week-select');
+            const weekIds = Object.keys(allWeeksMap);
+            if (weekIds.length === 0) return;
+
+            const optionsHtml = weekIds.map(id => {
+                const w = allWeeksMap[id];
+                const label = (w && w.weekTitle) ? w.weekTitle : id;
+                return `<option value="${escapeHtml(id)}" ${id === weekData.weekId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+            }).join('');
+
+            if (headerSelect) headerSelect.innerHTML = optionsHtml;
+            if (teacherSelect) teacherSelect.innerHTML = optionsHtml;
+        }
+
         window.showToast = function(msg) {
             const toast = document.getElementById('toast-notification');
             const label = document.getElementById('toast-message');
@@ -2118,31 +2134,40 @@
                     <tr>
                         <td colspan="8" class="py-10 px-4 text-center text-slate-400 text-sm">
                             No student responses recorded yet for <strong>${escapeHtml(weekData.weekTitle)}</strong>.
-        function renderSummaryGrid() {
-            const grid = document.getElementById('summary-status-grid');
-            if (!grid) return;
-            grid.innerHTML = weekData.days.map((day, idx) => {
-                const resp = studentState.responses[day.id];
-                const hasAnyInput = resp && (
-                    resp.isCorrect !== undefined ||
-                    resp.selectedIndex !== undefined ||
-                    (typeof resp.userAnswer === 'string' && resp.userAnswer.trim() !== '') ||
-                    (resp.userAnswer && typeof resp.userAnswer === 'object' && Object.keys(resp.userAnswer).length > 0)
-                );
-                let badge = `<span class="text-xs text-slate-400">Not started</span>`;
-                let border = "border-slate-700 bg-slate-800/60";
-                if (resp?.isCorrect === true) {
-                    badge = `<span class="text-xs font-bold text-emerald-400">✓ Complete</span>`;
-                    border = "border-emerald-500/40 bg-emerald-950/30";
-                } else if (hasAnyInput) {
-                    badge = `<span class="text-xs font-semibold text-amber-400">Saved</span>`;
-                    border = "border-amber-500/40 bg-amber-950/20";
-                }
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).map(sub => {
+                const resps = sub.responses || {};
+                let totalRight = 0;
+                const qCells = weekData.days.map(d => {
+                    const r = resps[d.id];
+                    if (r?.isCorrect === true) {
+                        totalRight++;
+                        return `<td class="py-3 px-2 text-center"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">✓</span></td>`;
+                    } else if (r?.isCorrect === false) {
+                        return `<td class="py-3 px-2 text-center"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-bold text-xs">✗</span></td>`;
+                    }
+                    return `<td class="py-3 px-2 text-center"><span class="text-slate-300 text-xs">—</span></td>`;
+                }).join('');
+
                 return `
-                    <button type="button" onclick="selectDayTab(${idx})" class="p-3 rounded-xl border ${border} text-left hover:bg-slate-700/50 transition">
-                        <div class="text-xs font-bold text-white mb-0.5">${escapeHtml(day.label)}</div>
-                        ${badge}
-                    </button>
+                    <tr class="hover:bg-slate-50 transition cursor-pointer" onclick="openStudentDetail('${escapeHtml(sub.id)}')">
+                        <td class="py-3 px-4 font-semibold text-slate-900">
+                            ${escapeHtml(sub.studentName || 'Unnamed Student')}
+                            ${sub.studentEmail ? `<span class="block text-[11px] font-normal text-slate-400">${escapeHtml(sub.studentEmail)}</span>` : ''}
+                        </td>
+                        ${qCells}
+                        <td class="py-3 px-4 text-center font-bold text-slate-800">${totalRight}/${weekData.days.length}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button type="button" onclick="event.stopPropagation(); openStudentDetail('${escapeHtml(sub.id)}')" class="text-xs font-semibold text-brand-600 hover:underline">
+                                View
+                            </button>
+                        </td>
+                    </tr>
                 `;
             }).join('');
         }
