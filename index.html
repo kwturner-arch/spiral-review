@@ -912,6 +912,9 @@
                 auth = getAuth(app);
                 db = getFirestore(app);
 
+                // Start live listeners immediately and show Ready status right away
+                updateSyncBadge("Ready — Sign In", "text-emerald-600");
+
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else if (!auth.currentUser) {
@@ -925,11 +928,11 @@
                 onAuthStateChanged(auth, async (user) => {
                     currentUser = user;
                     updateGoogleAuthUI(user);
-                    startFirestoreListeners();
                     if (!user) {
                         updateSyncBadge("Ready — Sign In", "text-emerald-600");
                         return;
                     }
+                    startFirestoreListeners();
                     const idEl = document.getElementById('student-id-display');
                     if (idEl) idEl.textContent = user.isAnonymous ? `Guest Session: ${user.uid.slice(0, 6)}` : `Google Synced`;
                     updateSyncBadge(user.isAnonymous ? "Live Sync Active" : "Google Cloud Sync", "text-emerald-600");
@@ -2355,10 +2358,15 @@
             }
 
             if (filtered.length === 0) {
+                const totalLoaded = allSubmissions.length;
+                const weeksFound = [...new Set(allSubmissions.map(s => s.weekId).filter(Boolean))].join(', ');
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="8" class="py-10 px-4 text-center text-slate-400 text-sm">
                             No student responses recorded yet for <strong>${escapeHtml(weekData.weekTitle)}</strong>.
+                            <div class="text-xs text-slate-400 mt-2">
+                                Cloud check: <strong>${totalLoaded}</strong> total submission${totalLoaded === 1 ? '' : 's'} loaded${weeksFound ? ` (weeks found: ${escapeHtml(weeksFound)})` : ''}.
+                            </div>
                         </td>
                     </tr>
                 `;
