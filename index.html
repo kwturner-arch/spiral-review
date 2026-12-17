@@ -866,7 +866,10 @@
                 onAuthStateChanged(auth, async (user) => {
                     currentUser = user;
                     updateGoogleAuthUI(user);
-                    if (!user) return;
+                    if (!user) {
+                        updateSyncBadge("Ready — Sign In", "text-emerald-600");
+                        return;
+                    }
                     const idEl = document.getElementById('student-id-display');
                     if (idEl) idEl.textContent = user.isAnonymous ? `Guest Session: ${user.uid.slice(0, 6)}` : `Google Synced`;
                     updateSyncBadge(user.isAnonymous ? "Live Sync Active" : "Google Cloud Sync", "text-emerald-600");
