@@ -1021,6 +1021,51 @@
                         </div>
                     </div>
                 `;
+            } else if (q.type === 'coordinate-plane') {
+                const maxCoord = q.maxCoord || 10;
+                const plotted = (saved.userAnswer && typeof saved.userAnswer === 'object' && saved.userAnswer.x !== undefined)
+                    ? saved.userAnswer
+                    : null;
+                const gridSize = 280;
+                const pad = 34;
+                const step = (gridSize - pad * 2) / maxCoord;
+                const gridLines = [];
+                for (let i = 0; i <= maxCoord; i++) {
+                    const pos = pad + i * step;
+                    const yPos = gridSize - pad - i * step;
+                    gridLines.push(`<line x1="${pos}" y1="${pad}" x2="${pos}" y2="${gridSize - pad}" stroke="#cbd5e1" stroke-width="1" />`);
+                    gridLines.push(`<line x1="${pad}" y1="${yPos}" x2="${gridSize - pad}" y2="${yPos}" stroke="#cbd5e1" stroke-width="1" />`);
+                    gridLines.push(`<text x="${pos}" y="${gridSize - pad + 16}" text-anchor="middle" font-size="10" fill="#475569" font-weight="600">${i}</text>`);
+                    if (i > 0) {
+                        gridLines.push(`<text x="${pad - 12}" y="${yPos + 3}" text-anchor="end" font-size="10" fill="#475569" font-weight="600">${i}</text>`);
+                    }
+                }
+                const plottedDot = plotted
+                    ? `<circle cx="${pad + plotted.x * step}" cy="${gridSize - pad - plotted.y * step}" r="7" fill="#2563eb" stroke="#ffffff" stroke-width="2" />
+                       <text x="${pad + plotted.x * step}" y="${gridSize - pad - plotted.y * step - 11}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">(${plotted.x}, ${plotted.y})</text>`
+                    : '';
+                answerInputHtml = `
+                    <div class="mb-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5">
+                        <div class="bg-white border border-slate-200 rounded-xl p-2 shadow-sm">
+                            <svg id="coord-svg-${q.id}" viewBox="0 0 ${gridSize} ${gridSize}" class="w-64 h-64 sm:w-72 sm:h-72 cursor-crosshair select-none"
+                                onclick="handleCoordinateClick(event, '${q.id}', ${maxCoord}, ${gridSize}, ${pad})">
+                                ${gridLines.join('')}
+                                <line x1="${pad}" y1="${gridSize - pad}" x2="${gridSize - pad + 6}" y2="${gridSize - pad}" stroke="#0f172a" stroke-width="2" />
+                                <line x1="${pad}" y1="${gridSize - pad}" x2="${pad}" y2="${pad - 6}" stroke="#0f172a" stroke-width="2" />
+                                <text x="${gridSize - pad + 10}" y="${gridSize - pad + 4}" font-size="11" font-weight="700" fill="#0f172a">x</text>
+                                <text x="${pad}" y="${pad - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">y</text>
+                                ${plottedDot}
+                            </svg>
+                        </div>
+                        <div class="space-y-2 text-center sm:text-left">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500">Click the grid to plot your point</span>
+                            <div class="inline-flex items-center px-3.5 py-2 rounded-xl bg-white border border-slate-300 font-mono text-sm font-bold text-slate-800">
+                                ${plotted ? `Plotted: (${plotted.x}, ${plotted.y})` : 'No point plotted yet'}
+                            </div>
+                            <p class="text-xs text-slate-500 max-w-xs">Start at the origin (0, 0), move right for the <strong>x</strong>-coordinate, then up for the <strong>y</strong>-coordinate.</p>
+                        </div>
+                    </div>
+                `;
             } else {
                 const val = typeof saved.userAnswer === 'string' ? saved.userAnswer : '';
                 answerInputHtml = `
@@ -1244,6 +1289,30 @@
             scheduleCloudSave();
         };
 
+        window.handleCoordinateClick = function(event, qId, maxCoord, gridSize, pad) {
+            const svg = document.getElementById(`coord-svg-${qId}`);
+            if (!svg) return;
+            const rect = svg.getBoundingClientRect();
+            const scaleX = gridSize / rect.width;
+            const scaleY = gridSize / rect.height;
+            const clickX = (event.clientX - rect.left) * scaleX;
+            const clickY = (event.clientY - rect.top) * scaleY;
+            const step = (gridSize - pad * 2) / maxCoord;
+            const rawX = Math.round((clickX - pad) / step);
+            const rawY = Math.round((gridSize - pad - clickY) / step);
+            const x = Math.max(0, Math.min(maxCoord, rawX));
+            const y = Math.max(0, Math.min(maxCoord, rawY));
+            studentState.responses[qId] = {
+                ...studentState.responses[qId],
+                userAnswer: { x, y },
+                displaySummary: `(${x}, ${y})`,
+                isCorrect: undefined
+            };
+            renderActiveProblem();
+            if (window.lucide) lucide.createIcons();
+            scheduleCloudSave();
+        };
+
         window.selectMCOption = function(qId, optionIdx) {
             const q = weekData.days.find(d => d.id === qId);
             const chosenText = q && q.options ? q.options[optionIdx] : '';
@@ -1334,6 +1403,15 @@
                 }
                 isCorrect = (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
                 formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left]}`).join('; ');
+            } else if (q.type === 'coordinate-plane') {
+                const pt = resp.userAnswer;
+                if (!pt || pt.x === undefined || pt.y === undefined) {
+                    showToast("Please click the coordinate plane to plot your point first!");
+                    return;
+                }
+                const expected = String(q.correctAnswer || '').replace(/\s+/g, '');
+                formattedSummary = `(${pt.x}, ${pt.y})`;
+                isCorrect = normalizeAnswer(formattedSummary) === normalizeAnswer(expected);
             } else {
                 if (!resp.userAnswer || !resp.userAnswer.trim()) {
                     showToast("Please type your answer before checking!");
@@ -1798,18 +1876,34 @@
                 };
             }
 
-            // General ACAP Fallback Generator for any newly added custom standard (e.g., 5.12–5.23)
-            const f1 = randInt(12, 35);
-            const f2 = randInt(11, 29);
-            const f3 = randInt(15, 65);
-            const result = f1 * f2 + f3;
+            // AL.5.20 / AL.5.21: Graph Points in the First Quadrant of the Coordinate Plane
+            if (code === "5.20" || code === "5.21") {
+                const targetX = randInt(2, 9);
+                const targetY = randInt(2, 9);
+                const coordStr = `(${targetX}, ${targetY})`;
+                return {
+                    standard: stdString,
+                    type: "coordinate-plane",
+                    maxCoord: 10,
+                    prompt: `Plot the point ${coordStr} on the first-quadrant coordinate plane below. Click directly on the grid intersection that represents the ordered pair.`,
+                    correctAnswer: coordStr,
+                    hint: `Start at the origin (0, 0). Move right ${targetX} units along the x-axis, then move up ${targetY} units along the y-axis.`,
+                    explanation: `The ordered pair ${coordStr} is located ${targetX} units to the right of the origin and ${targetY} units up.`
+                };
+            }
+
+            // General ACAP Fallback Generator for any newly added custom standard
+            const px = randInt(2, 8);
+            const py = randInt(2, 8);
             return {
                 standard: stdString,
-                type: "numeric",
-                prompt: `ACAP Spiral Practice (${stdString}): Solve the multi-step problem: (${f1} × ${f2}) + ${f3}. Enter your final answer below.`,
-                correctAnswer: String(result),
-                hint: `Multiply ${f1} × ${f2} first, then add ${f3}.`,
-                explanation: `${f1} × ${f2} = ${f1 * f2}, and ${f1 * f2} + ${f3} = ${result}.`
+                type: "coordinate-plane",
+                mode: "plot",
+                maxCoord: 10,
+                prompt: `ACAP Spiral Practice (${stdString}): Plot the ordered pair (${px}, ${py}) on the coordinate plane below.`,
+                correctAnswer: `(${px}, ${py})`,
+                hint: `Move right ${px} units along the x-axis, then up ${py} units along the y-axis.`,
+                explanation: `The point (${px}, ${py}) is at x = ${px}, y = ${py}.`
             };
         }
 
@@ -1877,6 +1971,7 @@
                                 <option value="drag-order" ${q.type === 'drag-order' ? 'selected' : ''}>Drag & Drop Ordering</option>
                                 <option value="model-grid" ${q.type === 'model-grid' ? 'selected' : ''}>Completing Fraction/Area Model</option>
                                 <option value="matching" ${q.type === 'matching' ? 'selected' : ''}>Matching Pairs</option>
+                                <option value="coordinate-plane" ${q.type === 'coordinate-plane' ? 'selected' : ''}>Coordinate Plane (Plot Point)</option>
                             </select>
                         </div>
                     </div>
@@ -1980,6 +2075,9 @@
                         right: document.getElementById(`edit-match-right-${idx}-${pIdx}`).value.trim()
                     })).filter(p => p.left && p.right);
                     return { ...day, type, standard, prompt, pairs, correctAnswer: Object.fromEntries(pairs.map(p => [p.left, p.right])), hint };
+                } else if (type === 'coordinate-plane') {
+                    const correctAnswer = document.getElementById(`edit-correct-${idx}`).value.trim();
+                    return { ...day, type, maxCoord: 10, standard, prompt, correctAnswer, hint };
                 } else {
                     const correctAnswer = document.getElementById(`edit-correct-${idx}`).value.trim();
                     return { ...day, type, standard, prompt, correctAnswer, hint };
