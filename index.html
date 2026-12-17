@@ -1583,11 +1583,15 @@
             }
             renderAll();
             scheduleCloudSave();
-            showToast("All done! Your answers have been saved and submitted.");
+            showToast("All done! Your answers are saved. Signing you out in a moment...");
             const summaryCard = document.getElementById('summary-card');
             if (summaryCard) {
                 summaryCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
+            // Wait briefly so the final cloud save completes, then sign out for the next student
+            setTimeout(async () => {
+                await signOutStudentGoogle();
+            }, 2500);
         };
 
         function renderStandardsBank() {
