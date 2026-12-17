@@ -1450,6 +1450,96 @@
             renderAll();
         };
 
+        window.checkAnswer = function(qId) {
+            const q = weekData.days.find(d => d.id === qId);
+            if (!q) return;
+            const resp = studentState.responses[qId] || {};
+
+            let isCorrect = false;
+            let formattedSummary = '';
+            let hasAnswer = false;
+
+            if (q.type === 'multiple-choice') {
+                if (resp.selectedIndex !== undefined && resp.selectedIndex !== null) {
+                    const chosenText = q.options[resp.selectedIndex];
+                    isCorrect = normalizeAnswer(chosenText) === normalizeAnswer(q.correctAnswer);
+                    formattedSummary = chosenText;
+                    hasAnswer = true;
+                }
+            } else if (q.type === 'drag-order') {
+                const currentOrder = Array.isArray(resp.userAnswer) && resp.userAnswer.length === q.items.length
+                    ? resp.userAnswer
+                    : [...q.items];
+                isCorrect = currentOrder.every((val, i) => normalizeAnswer(val) === normalizeAnswer(q.correctAnswer[i]));
+                formattedSummary = currentOrder.join(' → ');
+                resp.userAnswer = currentOrder;
+                hasAnswer = true;
+            } else if (q.type === 'model-grid') {
+                const modelData = resp.userAnswer;
+                if (modelData && modelData.textValue && modelData.textValue.trim()) {
+                    const shadedCount = (modelData.shaded || []).filter(Boolean).length;
+                    const textMatches = normalizeAnswer(modelData.textValue) === normalizeAnswer(q.correctAnswer);
+                    const shadedMatches = q.targetShaded ? shadedCount === q.targetShaded : true;
+                    isCorrect = textMatches && shadedMatches;
+                    formattedSummary = `${shadedCount}/${q.totalCells || 12} shaded, Value: ${modelData.textValue}`;
+                    hasAnswer = true;
+                }
+            } else if (q.type === 'matching') {
+                const matches = resp.userAnswer || {};
+                const allFilled = (q.pairs || []).every(p => matches[p.left] && matches[p.left].trim() !== '');
+                if (allFilled) {
+                    isCorrect = (q.pairs || []).every(p => normalizeAnswer(matches[p.left]) === normalizeAnswer(p.right));
+                    formattedSummary = (q.pairs || []).map(p => `${p.left} = ${matches[p.left] || '?'}`).join('; ');
+                    hasAnswer = true;
+                } else {
+                    showToast("Please select a match for every item before checking!");
+                    return;
+                }
+            } else if (q.type === 'coordinate-plane') {
+                const pt = resp.userAnswer;
+                if (pt && pt.x !== undefined && pt.y !== undefined) {
+                    const expected = String(q.correctAnswer || '').replace(/\s+/g, '');
+                    formattedSummary = `(${pt.x}, ${pt.y})`;
+                    isCorrect = normalizeAnswer(formattedSummary) === normalizeAnswer(expected);
+                    hasAnswer = true;
+                }
+            } else {
+                const inputEl = document.getElementById(`numeric-input-${qId}`);
+                const val = inputEl ? inputEl.value : resp.userAnswer;
+                if (typeof val === 'string' && val.trim() !== '') {
+                    resp.userAnswer = val.trim();
+                    isCorrect = normalizeAnswer(val) === normalizeAnswer(q.correctAnswer);
+                    formattedSummary = val.trim();
+                    hasAnswer = true;
+                }
+            }
+
+            if (!hasAnswer) {
+                showToast("Please enter or select an answer first!");
+                return;
+            }
+
+            const prevHistory = Array.isArray(resp.history) ? resp.history : [];
+            const updatedHistory = [...prevHistory, {
+                answer: formattedSummary,
+                isCorrect: isCorrect,
+                timestamp: new Date().toISOString()
+            }];
+
+            studentState.responses[qId] = {
+                ...resp,
+                displaySummary: formattedSummary,
+                isCorrect: isCorrect,
+                isAnswered: true,
+                attempts: (resp.attempts || 0) + 1,
+                history: updatedHistory
+            };
+
+            renderAll();
+            scheduleCloudSave();
+            showToast(isCorrect ? "Correct! Answer saved." : "Not quite right yet—try again!");
+        };
+
         function autoSaveAndGradeIfAnswered(qId) {
             const q = weekData.days.find(d => d.id === qId);
             if (!q) return;
