@@ -511,6 +511,8 @@
         };
 
         // --- FIREBASE INITIALIZATION ---
+        const TEACHER_PIN = "9687";
+        let teacherUnlocked = false;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'netlify-spiral-review';
         const firebaseConfig = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
@@ -1594,6 +1596,168 @@
             }, 2500);
         };
 
+        // --- STUDENT NAME & SUMMARY RECEIPT HANDLERS ---
+        window.handleStudentNameChange = function(val) {
+            studentState.studentName = val;
+            scheduleCloudSave();
+        };
+
+        window.switchSelectedWeek = function(weekId) {
+            if (!allWeeksMap[weekId]) return;
+            window._userManuallySwitchedWeek = true;
+            weekData = JSON.parse(JSON.stringify(allWeeksMap[weekId]));
+            studentState.activeDayIndex = 0;
+            loadLocalStudentSession();
+            updateWeekSelectors();
+            renderAll();
+            renderTeacherResults();
+            renderTeacherEditor();
+            showToast(`Switched to ${weekData.weekTitle}`);
+        };
+
+        function buildCompletionReceiptText() {
+            const name = studentState.studentName || "Student";
+            const lines = weekData.days.map(d => {
+                const r = studentState.responses[d.id];
+                const status = r?.isCorrect ? "✓ Correct" : (r?.isAnswered ? "Answered" : "Not started");
+                return `${d.label}: ${status}`;
+            });
+            const score = weekData.days.filter(d => studentState.responses[d.id]?.isCorrect).length;
+            return `${weekData.weekTitle}\nStudent: ${name}\nScore: ${score}/${weekData.days.length}\n\n${lines.join('\n')}`;
+        }
+
+        window.openReceiptPreview = function() {
+            const modal = document.getElementById('report-modal');
+            const pre = document.getElementById('receipt-text-preview');
+            if (pre) pre.textContent = buildCompletionReceiptText();
+            if (modal) modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeReceiptPreview = function() {
+            const modal = document.getElementById('report-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.copyCompletionReceipt = async function() {
+            try {
+                await navigator.clipboard.writeText(buildCompletionReceiptText());
+                showToast("Summary copied!");
+            } catch (e) {
+                showToast("Could not copy automatically.");
+            }
+        };
+
+        // --- TEACHER PORTAL MODAL & PIN LOCK ---
+        window.toggleTeacherModal = function() {
+            const modal = document.getElementById('teacher-modal');
+            if (!modal) return;
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                if (!teacherUnlocked) {
+                    const pinModal = document.getElementById('teacher-pin-modal');
+                    const pinInput = document.getElementById('teacher-pin-input');
+                    const pinErr = document.getElementById('teacher-pin-error');
+                    if (pinInput) pinInput.value = '';
+                    if (pinErr) pinErr.classList.add('hidden');
+                    if (pinModal) pinModal.classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                    setTimeout(() => pinInput && pinInput.focus(), 50);
+                    return;
+                }
+                modal.classList.remove('hidden');
+                renderStandardsBank();
+                renderTeacherResults();
+                renderTeacherEditor();
+            } else {
+                modal.classList.add('hidden');
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeTeacherPinModal = function() {
+            const pinModal = document.getElementById('teacher-pin-modal');
+            if (pinModal) pinModal.classList.add('hidden');
+        };
+
+        window.verifyTeacherPin = function() {
+            const pinInput = document.getElementById('teacher-pin-input');
+            const pinErr = document.getElementById('teacher-pin-error');
+            if (!pinInput) return;
+            if (pinInput.value.trim() === TEACHER_PIN) {
+                teacherUnlocked = true;
+                closeTeacherPinModal();
+                const modal = document.getElementById('teacher-modal');
+                if (modal) modal.classList.remove('hidden');
+                renderStandardsBank();
+                renderTeacherResults();
+                renderTeacherEditor();
+                if (window.lucide) lucide.createIcons();
+            } else {
+                if (pinErr) pinErr.classList.remove('hidden');
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        };
+
+        window.switchTeacherTab = function(tabName) {
+            const resultsTab = document.getElementById('teacher-tab-results');
+            const setupTab = document.getElementById('teacher-tab-setup');
+            const btnResults = document.getElementById('tab-btn-results');
+            const btnSetup = document.getElementById('tab-btn-setup');
+            const publishBtn = document.getElementById('publish-week-btn');
+            const isSetup = tabName === 'setup';
+
+            if (resultsTab) resultsTab.classList.toggle('hidden', isSetup);
+            if (setupTab) setupTab.classList.toggle('hidden', !isSetup);
+            if (publishBtn) publishBtn.classList.toggle('hidden', !isSetup);
+
+            if (btnResults) {
+                btnResults.className = isSetup
+                    ? "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition"
+                    : "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition";
+            }
+            if (btnSetup) {
+                btnSetup.className = isSetup
+                    ? "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition"
+                    : "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+            }
+            if (isSetup) {
+                renderStandardsBank();
+                renderTeacherEditor();
+            } else {
+                renderTeacherResults();
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.deleteCurrentWeek = async function() {
+            const weekIds = Object.keys(allWeeksMap);
+            if (weekIds.length <= 1) {
+                showToast("You need to keep at least one week.");
+                return;
+            }
+            const idToDelete = weekData.weekId;
+            delete allWeeksMap[idToDelete];
+            const nextId = Object.keys(allWeeksMap)[0];
+            weekData = JSON.parse(JSON.stringify(allWeeksMap[nextId]));
+            activePublishedWeekId = nextId;
+            updateWeekSelectors();
+            renderAll();
+            renderTeacherResults();
+            renderTeacherEditor();
+            if (db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
+                        activeWeekId: nextId,
+                        weeksMap: allWeeksMap,
+                        cumulativeStandards
+                    });
+                } catch (e) { console.warn(e); }
+            }
+            showToast(`Deleted week "${idToDelete}".`);
+        };
+
         function renderStandardsBank() {
             const pills = document.getElementById('standards-bank-pills');
             const count = document.getElementById('standards-bank-count');
@@ -2300,4 +2464,3 @@
     </script>
 </body>
 </html>
-
