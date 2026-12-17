@@ -377,6 +377,10 @@
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
                             <span>+ Start Next Week (Auto-Generate)</span>
                         </button>
+                        <button type="button" onclick="deleteCurrentWeek()" class="flex items-center space-x-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm transition" title="Delete the currently selected week">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>Delete Week</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1658,37 +1662,42 @@
             showToast(`Switched to ${weekData.weekTitle}`);
         };
 
-        function renderStandardsBank() {
-            const pillsEl = document.getElementById('standards-bank-pills');
-            const countEl = document.getElementById('standards-bank-count');
-            if (countEl) countEl.textContent = `${cumulativeStandards.length} Standards Covered`;
-            if (!pillsEl) return;
-
-            pillsEl.innerHTML = cumulativeStandards.map((std, idx) => `
-                <span class="inline-flex items-center space-x-1.5 bg-slate-800 border border-slate-600 text-slate-200 px-3 py-1 rounded-full text-xs">
-                    <span>${escapeHtml(std)}</span>
-                    <button type="button" onclick="removeStandardFromBank(${idx})" class="text-slate-400 hover:text-rose-400 ml-1" title="Remove standard">×</button>
-                </span>
-            `).join('');
-        }
-
-        window.addStandardToBank = async function() {
-            const input = document.getElementById('new-standard-input');
-            const val = input.value.trim();
-            if (!val) return;
-            if (!cumulativeStandards.includes(val)) {
-                cumulativeStandards.push(val);
+        window.deleteCurrentWeek = async function() {
+            const weekIds = Object.keys(allWeeksMap);
+            if (weekIds.length <= 1) {
+                showToast("You must keep at least 1 week in your portal!");
+                return;
             }
-            try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
-            input.value = '';
-            renderStandardsBank();
-            showToast("Standard added & saved!");
+            const idToDelete = weekData.weekId;
+            const titleToDelete = weekData.weekTitle;
+            delete allWeeksMap[idToDelete];
+
+            const remainingIds = Object.keys(allWeeksMap);
+            const fallbackWeekId = remainingIds[0];
+            activePublishedWeekId = fallbackWeekId;
+            weekData = JSON.parse(JSON.stringify(allWeeksMap[fallbackWeekId]));
+            window._userManuallySwitchedWeek = false;
+
+            updateWeekSelectors();
+            loadLocalStudentSession();
+            renderAll();
+            renderTeacherResults();
+            renderTeacherEditor();
+
             if (db) {
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
+                        activeWeekId: fallbackWeekId,
+                        weeksMap: allWeeksMap,
                         cumulativeStandards
                     }, { merge: true });
-                } catch (e) { console.warn(e); }
+                    showToast(`Deleted "${titleToDelete}" and switched to ${weekData.weekTitle}.`);
+                } catch (err) {
+                    console.error("Delete week error:", err);
+                    showToast("Deleted locally (cloud sync unavailable).");
+                }
+            } else {
+                showToast(`Deleted "${titleToDelete}".`);
             }
         };
 
