@@ -1708,6 +1708,37 @@
             }
         };
 
+        function renderStandardsBank() {
+            const pills = document.getElementById('standards-bank-pills');
+            const count = document.getElementById('standards-bank-count');
+            if (count) count.textContent = `${cumulativeStandards.length} Standards Covered`;
+            if (!pills) return;
+            pills.innerHTML = cumulativeStandards.map((std, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-medium text-slate-100">
+                    <span>${escapeHtml(std)}</span>
+                    <button type="button" onclick="removeStandardFromBank(${idx})" class="text-slate-400 hover:text-rose-400 font-bold" title="Remove standard">&times;</button>
+                </span>
+            `).join('');
+        }
+
+        window.addStandardToBank = async function() {
+            const input = document.getElementById('new-standard-input');
+            const val = (input?.value || '').trim();
+            if (!val) return;
+            cumulativeStandards.push(val);
+            try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
+            if (input) input.value = '';
+            renderStandardsBank();
+            if (db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'spiral_config', 'archive_meta'), {
+                        cumulativeStandards
+                    }, { merge: true });
+                } catch (e) { console.warn(e); }
+            }
+            showToast("Standard added to your spiral pool!");
+        };
+
         window.removeStandardFromBank = async function(idx) {
             cumulativeStandards.splice(idx, 1);
             try { localStorage.setItem('spiral_cumulative_standards', JSON.stringify(cumulativeStandards)); } catch (e) {}
