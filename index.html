@@ -851,7 +851,11 @@
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else if (!auth.currentUser) {
-                    await signInAnonymously(auth);
+                    try {
+                        await signInAnonymously(auth);
+                    } catch (anonErr) {
+                        console.warn("Anonymous auth skipped (students can still sign in with Google):", anonErr);
+                    }
                 }
 
                 onAuthStateChanged(auth, async (user) => {
@@ -899,7 +903,9 @@
                 });
             } catch (err) {
                 console.error("Firebase init error:", err);
-                updateSyncBadge("Offline Mode", "text-slate-500");
+                const code = err && err.code ? err.code : (err && err.message ? err.message : 'unknown');
+                updateSyncBadge(`Offline (${code})`, "text-rose-600");
+                showToast(`Cloud connection error: ${code}`);
             }
         }
 
@@ -1237,7 +1243,7 @@
                 const resp = studentState.responses[day.id];
                 let badge = `<span class="text-xs text-slate-400">Not started</span>`;
                 let border = "border-slate-700 bg-slate-800/60";
-                if (resp?.isCorrect === true) {
+                if (resp?.isCorrect === true || resp?.isAnswered === true) {
                     badge = `<span class="text-xs font-bold text-emerald-400">✓ Complete</span>`;
                     border = "border-emerald-500/40 bg-emerald-950/30";
                 } else if (resp?.isCorrect === false) {
@@ -1499,6 +1505,7 @@
                     ...resp,
                     displaySummary: formattedSummary,
                     isCorrect: isCorrect,
+                    isAnswered: true,
                     attempts: resp.attempts || 1
                 };
                 scheduleCloudSave();
